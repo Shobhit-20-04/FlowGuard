@@ -32,6 +32,8 @@ experiments/results/
 experiments/figures/
 experiments/results_corrected/
 experiments/figures_corrected/
+experiments/results_journal/
+experiments/journal/figures/
 scratch/
 *.joblib
 *.pkl
