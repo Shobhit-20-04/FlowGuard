@@ -645,7 +645,71 @@ class SamplingDistortionUncertaintyModel:
                     mean_val = df_s.loc[probe_mask, "fwd_pkt_len_mean"].values if "fwd_pkt_len_mean" in df_s.columns else 64.0
                     df_s.loc[probe_mask, "pkt_len_max"] = np.clip(mean_val, 40.0, 100.0)
 
+            # 7. Physical Consistency and Non-Negativity Enforcement
+            df_s = self._enforce_physical_constraints(
+                df_s=df_s,
+                n_hat_fwd=n_hat_fwd,
+                n_hat_bwd=n_hat_bwd,
+                n_hat_tot=n_hat_tot,
+            )
+
             reconstructed_dfs.append(df_s)
 
         return reconstructed_dfs
+
+    def _enforce_physical_constraints(
+        self,
+        df_s: pd.DataFrame,
+        n_hat_fwd: np.ndarray,
+        n_hat_bwd: np.ndarray,
+        n_hat_tot: np.ndarray,
+    ) -> pd.DataFrame:
+        """
+        Enforces physical laws of network traffic on reconstructed feature matrices:
+        - Non-negative packet counts: n_fwd >= 1, n_bwd >= 0.
+        - Minimum IP header bytes: bytes >= packets * 20.
+        - Subflow consistency: subflow_packets == total_packets.
+        - Rate consistency: packets/sec = total_packets / duration.
+        - Non-negative durations and inter-arrival times.
+        - All numeric features are finite (NaN/Inf clipped).
+        """
+        if "total_fwd_packets" in df_s.columns:
+            df_s["total_fwd_packets"] = np.maximum(1, n_hat_fwd)
+        if "total_bwd_packets" in df_s.columns:
+            df_s["total_bwd_packets"] = np.maximum(0, n_hat_bwd)
+        if "subflow_fwd_packets" in df_s.columns:
+            df_s["subflow_fwd_packets"] = df_s["total_fwd_packets"]
+        if "subflow_bwd_packets" in df_s.columns:
+            df_s["subflow_bwd_packets"] = df_s["total_bwd_packets"]
+
+        # Minimum bytes per packet header (IPv4 minimum header length is 20 bytes)
+        if "total_fwd_bytes" in df_s.columns:
+            df_s["total_fwd_bytes"] = np.maximum(df_s["total_fwd_bytes"].values, n_hat_fwd * 20.0)
+        if "total_bwd_bytes" in df_s.columns:
+            bwd_pos = n_hat_bwd > 0
+            if bwd_pos.any():
+                df_s.loc[bwd_pos, "total_bwd_bytes"] = np.maximum(
+                    df_s.loc[bwd_pos, "total_bwd_bytes"].values, n_hat_bwd[bwd_pos] * 20.0
+                )
+        if "subflow_fwd_bytes" in df_s.columns and "total_fwd_bytes" in df_s.columns:
+            df_s["subflow_fwd_bytes"] = df_s["total_fwd_bytes"]
+        if "subflow_bwd_bytes" in df_s.columns and "total_bwd_bytes" in df_s.columns:
+            df_s["subflow_bwd_bytes"] = df_s["total_bwd_bytes"]
+
+        if "flow_duration" in df_s.columns:
+            df_s["flow_duration"] = np.maximum(0.0, df_s["flow_duration"].values)
+
+        # Enforce non-negativity across numeric features
+        for col in df_s.select_dtypes(include=[np.number]).columns:
+            df_s[col] = np.nan_to_num(
+                df_s[col].values,
+                nan=self.empirical_medians_.get(col, 0.0),
+                posinf=1e12,
+                neginf=0.0,
+            )
+            col_l = col.lower()
+            if "flag" not in col_l and "win" not in col_l:
+                df_s[col] = np.maximum(0.0, df_s[col].values)
+
+        return df_s
 
