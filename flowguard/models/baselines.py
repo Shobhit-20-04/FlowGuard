@@ -22,6 +22,7 @@ from sklearn.linear_model import BayesianRidge
 
 from flowguard.evaluation.metrics import compute_classification_metrics, compute_selective_metrics
 from flowguard.models.base_classifier import BaseIntrusionClassifier
+from flowguard.sampling.distortion_math import validate_sampling_rate
 from flowguard.sampling.simulator import PacketSamplingSimulator
 
 
@@ -61,7 +62,7 @@ class ImputationBaseline:
         """
         Applies deterministic 1/p feature rescaling to additive flow features.
         """
-        p = float(np.clip(sampling_rate, 1e-4, 1.0))
+        p = validate_sampling_rate(sampling_rate, name="sampling_rate")
         if p >= 1.0:
             return X_degraded.copy()
 
@@ -147,7 +148,7 @@ class MICEImputationBaseline:
     def impute(self, X_degraded: pd.DataFrame, sampling_rate: float) -> pd.DataFrame:
         if self.imputer is None:
             raise RuntimeError("MICEImputationBaseline must be fitted before impute()!")
-        p = float(np.clip(sampling_rate, 1e-4, 1.0))
+        p = validate_sampling_rate(sampling_rate, name="sampling_rate")
         if p >= 1.0:
             return X_degraded.copy()
 

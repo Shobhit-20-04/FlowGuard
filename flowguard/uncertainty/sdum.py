@@ -52,6 +52,7 @@ from flowguard.sampling.distortion_math import (
     inverted_count_posterior_moments,
     invert_sampled_iat_moments,
     sampled_iat_moments,
+    validate_sampling_rate,
 )
 
 # Canonical additive volume features (strictly volume/header counts, never window sizes)
@@ -143,7 +144,8 @@ class SamplingDistortionUncertaintyModel:
                 if "total_fwd_packets" in X_pristine.columns
                 else np.ones_like(bwd_vals)
             )
-            # Unidirectional flows (0 backward packets) correspond to scans/probes
+            # Empirical unidirectional flow prior P(N_bwd = 0) across training traffic.
+            # Note: Includes both benign unidirectional flows (e.g., one-way UDP/DNS) and scans/probes.
             unidir_mask = (bwd_vals == 0)
             self.empirical_probe_prior_ = float(np.mean(unidir_mask))
 
@@ -284,7 +286,7 @@ class SamplingDistortionUncertaintyModel:
         if not self.is_fitted:
             raise RuntimeError("SDUM must be fitted on pristine traffic before reconstruction!")
 
-        p = float(np.clip(sampling_rate, 1e-4, 1.0))
+        p = validate_sampling_rate(sampling_rate, name="sampling_rate")
         S = n_mc_samples if n_mc_samples is not None else self.n_mc_samples
         n_rows = len(X_sampled)
 
@@ -599,11 +601,18 @@ class SamplingDistortionUncertaintyModel:
                         )
 
             # 4. Temporal IAT Moments Inversion (Geometric Random Sum Inversion)
+            # Note: iat_total is a cumulative duration sum (<= true duration), NOT a per-packet mean IAT,
+            # so it is not multiplied by p. Only mean/min/max IAT scale by 1/p under Bernoulli sampling.
             for col in df_s.columns:
                 col_l = col.lower()
                 if "iat" in col_l:
-                    if "iat_mean" in col_l or "iat_total" in col_l or "iat_max" in col_l or "iat_min" in col_l:
+                    if "iat_mean" in col_l or "iat_max" in col_l or "iat_min" in col_l:
                         df_s[col] = np.maximum(0.0, df_s[col].values * p)
+                    elif "iat_total" in col_l:
+                        multi_pkt_obs = k_tot > 1
+                        if multi_pkt_obs.any():
+                            dur_scale = (n_hat_tot[multi_pkt_obs] - 1.0) / np.maximum(1.0, k_tot[multi_pkt_obs] - 1.0)
+                            df_s.loc[multi_pkt_obs, col] = np.maximum(0.0, df_s.loc[multi_pkt_obs, col].values * dur_scale)
                     elif "iat_std" in col_l:
                         # Full geometric-sum moment inversion:
                         # Var(tau) = max(eps, p * Var(tau_tilde) - p * (1 - p) * E[tau_tilde]^2)

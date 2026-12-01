@@ -2,9 +2,14 @@
 FlowGuard Feature Uncertainty Propagation Engine
 =================================================
 
-Propagates the ensemble of S plausible true flow representations through the
+Propagates the ensemble of S plausible true flow representations through a
 trained base classifier f_theta to compute empirical risk distributions,
-bounding intervals [R_min, R_max], epistemic spread, and predictive variance.
+bounding intervals [R_min, R_max], input-reconstruction risk spread, and predictive variance.
+
+Note on Uncertainty Decomposition:
+When f_theta is fixed and only reconstructed inputs {X_hat^(s)} vary, the resulting
+risk variance Var_s[f_theta(X_hat^(s))] measures sampling-induced input reconstruction
+uncertainty propagated through f_theta, NOT model epistemic (parameter) uncertainty.
 """
 
 from dataclasses import dataclass
@@ -123,7 +128,7 @@ class UncertaintyPropagator:
         # Each column s contains the predictions for realization s across all N flows
         risk_matrix = probs_flat.reshape((S, n_rows)).T  # Shape: (N, S)
 
-        # 3. Compute Per-Flow Epistemic Risk Statistics & Credible Quantiles
+        # 3. Compute Per-Flow Input-Reconstruction Risk Statistics & Credible Quantiles
         alpha = float(alpha_confidence if alpha_confidence is not None else self.alpha_confidence)
         assert 0.0 < alpha < 1.0, f"alpha_confidence must be in (0, 1), got {alpha}"
 

@@ -9,6 +9,21 @@ under packet decimation (sFlow/NetFlow) and Gilbert-Elliott burst packet loss.
 from typing import Dict, Tuple
 import numpy as np
 
+
+def validate_sampling_rate(sampling_rate: float, name: str = "sampling_rate") -> float:
+    """
+    Validates that a packet sampling probability lies strictly in (0, 1].
+    Rejects non-finite, zero, negative, or > 1.0 probabilities rather than silently clipping.
+    """
+    try:
+        p = float(sampling_rate)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a finite float in (0, 1], got {sampling_rate!r}") from exc
+    if not np.isfinite(p) or p <= 0.0 or p > 1.0:
+        raise ValueError(f"{name} must be in (0, 1], got {sampling_rate!r}")
+    return p
+
+
 def binomial_count_moments(true_count: float, sampling_rate: float) -> Tuple[float, float]:
     """
     Computes theoretical expected value and variance of observed packet count

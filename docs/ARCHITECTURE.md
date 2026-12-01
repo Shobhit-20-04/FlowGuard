@@ -1,56 +1,58 @@
 # FlowGuard: System Architecture
 
-FlowGuard is an uncertainty-aware network intrusion detection framework designed to operate reliably under severe ingress packet sampling (e.g., 1-in-10 to 1-in-100 sampling rates).
+FlowGuard is an uncertainty-aware network intrusion detection framework designed to operate under severe packet sampling (e.g., 1-in-10 to 1-in-100 sampling rates) and burst packet loss.
 
-```
+```text
                             FlowGuard Pipeline
-                            
-  Raw Network Packets
+
+  Aggregated Flow Records (or Raw PCAP CSVs via RealDatasetPipeline)
           │
           ▼
-   [ Packet Sampling ]  ── (Random, Periodic, or Gilbert-Elliott Burst Loss)
-          │
-          ▼
-   Sampled Flow Records
+   [ Feature-Space Sampling Simulator ] ── (Random, Periodic, Burst, Asymmetric)
+   Mode 1: drop_unobserved=True  (Export-visible NetFlow/IPFIX)
+   Mode 2: drop_unobserved=False (Externally known flow population)
           │
           ▼
   ┌────────────────────────────────────────────────────────┐
   │ 1. Feature Preprocessing & Hygiene (flowguard.data)   │
-  │    - 8 Disjoint feature groups                         │
-  │    - Robust median/IQR scaling & infinity clipping     │
-  │    - Socket identifier stripping                       │
+  │    - Canonical 56-column feature schema                │
+  │    - Training-only median/IQR fitting & inf clipping   │
+  │    - Chronological & leakage audit verification        │
   └───────────────────────────┬────────────────────────────┘
                               │
                               ▼
   ┌────────────────────────────────────────────────────────┐
   │ 2. SDUM: Sampling Distortion Model (flowguard.uncertainty)│
-  │    - Closed-form Bayes Negative Binomial inversion     │
-  │    - Compound Gamma flow volume reconstruction         │
-  │    - Harmonic mean inter-arrival time scaling          │
+  │    - Negative Binomial packet count inversion          │
+  │    - Empirical Bayes sparse-flow directional mixture   │
+  │    - Compound Gamma additive volume reconstruction     │
+  │    - Geometric random-sum IAT moment inversion         │
+  │    - Spectral-clipped latent Gaussian Copula           │
   └───────────────────────────┬────────────────────────────┘
                               │
                               ▼
   ┌────────────────────────────────────────────────────────┐
-  │ 3. Monte Carlo Uncertainty Propagation                 │
-  │    - S posterior draws per sampled flow               │
-  │    - Base classifier inference (LightGBM / XGBoost)   │
-  │    - Epistemic risk profile: R_mean, sigma_R, quantiles│
+  │ 3. Monte Carlo Input-Uncertainty Propagation           │
+  │    - M posterior flow draws per sampled record         │
+  │    - Fixed base classifier inference (LightGBM/XGB/RF) │
+  │    - Input-reconstruction risk profile: mean, var, CI  │
   └───────────────────────────┬────────────────────────────┘
                               │
                               ▼
   ┌────────────────────────────────────────────────────────┐
   │ 4. SAFE-3WD Decision Engine (flowguard.decision)       │
-  │    - 3-Way Partition: Accept, Reject, Investigate      │
-  │    - Cost-sensitive multi-threshold calibration        │
-  │    - Secondary deep-inspection triage modeling         │
+  │    - 3-Way Partition: Accept Benign, Attack, Investigate│
+  │    - Cost-sensitive calibration on held-out split      │
+  │    - Decoupled secondary-triage cost accounting        │
   └────────────────────────────────────────────────────────┘
 ```
 
 ## Module Taxonomy
 
-- `flowguard.data`: Feature taxonomy schema, robust preprocessing, synthetic flow generation, real dataset ingestion (CIC-IDS2017 & CSE-CIC-IDS2018).
-- `flowguard.sampling`: Ingress packet sampling simulation (uniform random, periodic, Gilbert-Elliott 2-state Markov burst loss, asymmetric directional sampling).
-- `flowguard.uncertainty`: Sampling Distortion and Uncertainty Model (SDUM) and Monte Carlo risk propagation into Bayesian credible intervals.
-- `flowguard.decision`: SAFE-3WD decision engine, cost-sensitive threshold calibration, and selective triage accounting.
-- `flowguard.models`: Base gradient boosting classifiers (LightGBM, XGBoost) and comparative baselines (B1 Oblivious, B2 Rescaling, B3 Sampling-Augmented, B4 Tree Ensemble, MICE Imputation).
-- `flowguard.evaluation`: Cost-sensitive metrics, disaggregated rates, and selective classification metrics.
+- `flowguard.data`: Feature taxonomy schema (`schema.py`), training-only preprocessing (`preprocessor.py`), leakage auditor (`leakage_auditor.py`), synthetic flow generator (`synthetic.py`), and real dataset ingestion adapters (`real_datasets.py` for CIC-IDS2017 & CSE-CIC-IDS2018).
+- `flowguard.sampling`: Feature-space approximation of packet sampling (`simulator.py` supporting random, periodic, Gilbert-Elliott burst loss, and asymmetric directional sampling) and analytical moment/validation utilities (`distortion_math.py`).
+- `flowguard.uncertainty`: Sampling Distortion and Uncertainty Model (`sdum.py`) and Monte Carlo input-reconstruction risk propagation (`propagator.py`).
+- `flowguard.decision`: SAFE-3WD decision engine (`safe_3wd.py`), cost-sensitive threshold calibrator & artifact serialization (`calibrator.py`).
+- `flowguard.models`: Base classifiers (`base_classifier.py`), model artifact lifecycle bundles (`lifecycle.py`), fit diagnostics (`diagnostics.py`), and comparative baselines (`baselines.py`: B1 Oblivious, B2 Deterministic Rescaling, B3 Sampling-Augmented, B4 Tree Ensemble, and MICE).
+- `flowguard.evaluation`: Cost-sensitive metrics, selective metrics, PR/ROC-AUC, Brier score, and ECE (`metrics.py`).
+- `flowguard.utils`: Reproducibility manifests (`manifest.py`).
