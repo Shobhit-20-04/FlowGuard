@@ -6,8 +6,16 @@ Zero-dependency pure-Python libpcap (.pcap) parser, packet-level sampler
 (Bernoulli, Periodic, Asymmetric Directional, Gilbert-Elliott burst loss),
 and bidirectional flow exporter with configurable active/inactive timeouts.
 
-Note: Does NOT alter original PCAP files. Supports Mode 1 (export-visible flows)
-and Mode 2 (externally known original flow population matching).
+Supported:
+- Standard libpcap (.pcap): little/big endian, microsecond (0xA1B2C3D4/0xD4C3B2A1)
+  and nanosecond (0xA1B23C4D/0x4D3CB2A1) magic headers.
+- Link-layer: Ethernet (linktype=1), including single 802.1Q VLAN tag (0x8100).
+- Network/Transport: IPv4 (0x0800), TCP (proto=6) and UDP (proto=17).
+
+Explicitly Rejected / Tracked (never converted into fake 0.0.0.0:0 flows):
+- PCAPNG (0x0A0D0D0A): raises explicit ValueError.
+- Non-IPv4 (ARP, IPv6, etc.), non-initial IPv4 fragments, non-TCP/UDP (ICMP, etc.),
+  and malformed/truncated headers are counted in parser statistics and skipped.
 """
 
 import hashlib
@@ -36,7 +44,9 @@ class ParsedPacket:
     src_port: int
     dst_port: int
     protocol: int
-    length_bytes: int
+    length_bytes: int        # Captured/original frame length (orig_len)
+    payload_bytes: int       # L4 payload bytes (CICFlowMeter-compatible)
+    header_bytes: int        # IPv4 + L4 header bytes
     tcp_flags: int
     raw_header: bytes
     raw_payload: bytes
@@ -54,31 +64,46 @@ def sha256_pcap(path: Path) -> str:
 
 
 def read_pcap_packets(pcap_path: Path) -> Tuple[Dict[str, object], List[ParsedPacket]]:
-    """Reads standard libpcap (.pcap) Ethernet/IPv4/TCP/UDP packets."""
+    """
+    Reads standard libpcap (.pcap) Ethernet/IPv4/TCP/UDP packets.
+    Tracks explicit accepted/rejected/malformed counters and never emits fake 0.0.0.0:0 packets.
+    """
     with open(pcap_path, "rb") as f:
         ghdr = f.read(PCAP_GLOBAL_HDR_LEN)
         if len(ghdr) < PCAP_GLOBAL_HDR_LEN:
             raise ValueError(f"Truncated PCAP global header in {pcap_path}")
 
         magic_le = struct.unpack("<I", ghdr[:4])[0]
+        if magic_le == 0x0A0D0D0A:
+            raise ValueError(
+                f"PCAPNG format (0x0a0d0d0a) in {pcap_path} is not supported; convert to libpcap (.pcap)."
+            )
         if magic_le == 0xA1B2C3D4:
-            endian = "<"
-            ts_scale = 1.0
+            endian, ts_scale = "<", 1.0
         elif magic_le == 0xD4C3B2A1:
-            endian = ">"
-            ts_scale = 1.0
+            endian, ts_scale = ">", 1.0
         elif magic_le == 0xA1B23C4D:
-            endian = "<"
-            ts_scale = 1e-3
+            endian, ts_scale = "<", 1e-3
+        elif magic_le == 0x4D3CB2A1:
+            endian, ts_scale = ">", 1e-3
         else:
             raise ValueError(f"Unsupported PCAP magic 0x{magic_le:08x} in {pcap_path}")
 
         ver_maj, ver_min, _, _, snaplen, linktype = struct.unpack(endian + "HHIIII", ghdr[4:])
-        meta = {
+        meta: Dict[str, object] = {
             "version": f"{ver_maj}.{ver_min}",
             "snaplen": snaplen,
             "linktype": linktype,
             "file_size_bytes": pcap_path.stat().st_size,
+            "total_packets_read": 0,
+            "accepted_packets": 0,
+            "rejected_non_ethernet": 0,
+            "rejected_non_ipv4": 0,
+            "rejected_non_tcp_udp": 0,
+            "fragmented_packets_skipped": 0,
+            "malformed_packets": 0,
+            "vlan_packets_parsed": 0,
+            "truncated_trailing_records": 0,
         }
 
         packets: List[ParsedPacket] = []
@@ -87,28 +112,82 @@ def read_pcap_packets(pcap_path: Path) -> Tuple[Dict[str, object], List[ParsedPa
             if not phdr:
                 break
             if len(phdr) < PCAP_PKT_HDR_LEN:
-                break  # Truncated trailing packet header
+                meta["truncated_trailing_records"] = int(meta["truncated_trailing_records"]) + 1
+                break
             ts_sec, ts_sub, incl_len, orig_len = struct.unpack(endian + "IIII", phdr)
             payload = f.read(incl_len)
             if len(payload) < incl_len:
-                break  # Truncated packet body
+                meta["truncated_trailing_records"] = int(meta["truncated_trailing_records"]) + 1
+                break
 
+            meta["total_packets_read"] = int(meta["total_packets_read"]) + 1
+            if linktype != 1:
+                meta["rejected_non_ethernet"] = int(meta["rejected_non_ethernet"]) + 1
+                continue
+            if len(payload) < 14:
+                meta["malformed_packets"] = int(meta["malformed_packets"]) + 1
+                continue
+
+            eth_type = struct.unpack("!H", payload[12:14])[0]
+            ip_off = 14
+            if eth_type == 0x8100:  # 802.1Q VLAN tag
+                if len(payload) < 18:
+                    meta["malformed_packets"] = int(meta["malformed_packets"]) + 1
+                    continue
+                eth_type = struct.unpack("!H", payload[16:18])[0]
+                ip_off = 18
+                meta["vlan_packets_parsed"] = int(meta["vlan_packets_parsed"]) + 1
+
+            if eth_type != 0x0800:
+                meta["rejected_non_ipv4"] = int(meta["rejected_non_ipv4"]) + 1
+                continue
+            if len(payload) < ip_off + 20:
+                meta["malformed_packets"] = int(meta["malformed_packets"]) + 1
+                continue
+
+            ver_ihl = payload[ip_off]
+            if (ver_ihl >> 4) != 4:
+                meta["malformed_packets"] = int(meta["malformed_packets"]) + 1
+                continue
+            ihl = (ver_ihl & 0x0F) * 4
+            if ihl < 20 or len(payload) < ip_off + ihl:
+                meta["malformed_packets"] = int(meta["malformed_packets"]) + 1
+                continue
+
+            ip_total_len = struct.unpack("!H", payload[ip_off + 2: ip_off + 4])[0]
+            flags_frag = struct.unpack("!H", payload[ip_off + 6: ip_off + 8])[0]
+            if (flags_frag & 0x1FFF) != 0:
+                meta["fragmented_packets_skipped"] = int(meta["fragmented_packets_skipped"]) + 1
+                continue
+
+            proto = payload[ip_off + 9]
+            if proto not in (6, 17):
+                meta["rejected_non_tcp_udp"] = int(meta["rejected_non_tcp_udp"]) + 1
+                continue
+
+            l4_off = ip_off + ihl
+            min_l4 = 20 if proto == 6 else 8
+            if len(payload) < l4_off + min_l4:
+                meta["malformed_packets"] = int(meta["malformed_packets"]) + 1
+                continue
+
+            src_ip = ".".join(str(b) for b in payload[ip_off + 12: ip_off + 16])
+            dst_ip = ".".join(str(b) for b in payload[ip_off + 16: ip_off + 20])
+            sport, dport = struct.unpack("!HH", payload[l4_off: l4_off + 4])
+
+            if proto == 6:
+                tcp_doff = ((payload[l4_off + 12] >> 4) & 0x0F) * 4
+                if tcp_doff < 20 or len(payload) < l4_off + tcp_doff:
+                    meta["malformed_packets"] = int(meta["malformed_packets"]) + 1
+                    continue
+                l4_hdr_len = tcp_doff
+                flags = payload[l4_off + 13]
+            else:
+                l4_hdr_len = 8
+                flags = 0
+
+            l4_payload_len = max(0, ip_total_len - ihl - l4_hdr_len)
             ts_us = ts_sec * 1e6 + ts_sub * ts_scale
-            # Parse Ethernet (14 bytes) + IPv4 (20+ bytes)
-            src_ip, dst_ip, proto, sport, dport, flags = "0.0.0.0", "0.0.0.0", 0, 0, 0, 0
-            if linktype == 1 and len(payload) >= 34:
-                eth_type = struct.unpack("!H", payload[12:14])[0]
-                if eth_type == 0x0800:  # IPv4
-                    ip_off = 14
-                    ihl = (payload[ip_off] & 0x0F) * 4
-                    proto = payload[ip_off + 9]
-                    src_ip = ".".join(str(b) for b in payload[ip_off + 12: ip_off + 16])
-                    dst_ip = ".".join(str(b) for b in payload[ip_off + 16: ip_off + 20])
-                    l4_off = ip_off + ihl
-                    if proto in (6, 17) and len(payload) >= l4_off + 4:
-                        sport, dport = struct.unpack("!HH", payload[l4_off: l4_off + 4])
-                    if proto == 6 and len(payload) >= l4_off + 14:
-                        flags = payload[l4_off + 13]
 
             packets.append(
                 ParsedPacket(
@@ -119,11 +198,15 @@ def read_pcap_packets(pcap_path: Path) -> Tuple[Dict[str, object], List[ParsedPa
                     dst_port=dport,
                     protocol=proto,
                     length_bytes=orig_len,
+                    payload_bytes=l4_payload_len,
+                    header_bytes=ihl + l4_hdr_len,
                     tcp_flags=flags,
                     raw_header=phdr,
                     raw_payload=payload,
                 )
             )
+            meta["accepted_packets"] = int(meta["accepted_packets"]) + 1
+
     return meta, packets
 
 
@@ -193,7 +276,9 @@ def export_bidirectional_flows(
 ) -> pd.DataFrame:
     """
     Timeout-aware bidirectional flow exporter (matches CICFlowMeter 120s active / 15s inactive).
-    Explicitly models flow splitting caused by sampling-induced inter-packet gaps.
+    Direction is assigned by first-observed packet (src_ip, src_port) per flow instance.
+    Exports L4 payload bytes (`total_fwd_bytes`, `total_bwd_bytes`) matching CICFlowMeter,
+    alongside `total_fwd_frame_bytes` / `total_bwd_frame_bytes` and header lengths.
     """
     if not packets:
         return pd.DataFrame()
@@ -206,10 +291,10 @@ def export_bidirectional_flows(
         dur = float(ts[-1] - ts[0]) if len(ts) > 1 else 0.0
         iats = np.diff(ts) if len(ts) > 1 else np.array([0.0])
         dur_sec = max(1e-6, dur / 1e6) if dur > 0 else 0.0
-        n_fwd = len(f["fwd_lens"])
-        n_bwd = len(f["bwd_lens"])
-        b_fwd = float(sum(f["fwd_lens"]))
-        b_bwd = float(sum(f["bwd_lens"]))
+        n_fwd = len(f["fwd_payloads"])
+        n_bwd = len(f["bwd_payloads"])
+        b_fwd = float(sum(f["fwd_payloads"]))
+        b_bwd = float(sum(f["bwd_payloads"]))
         return {
             "flow_5tuple": f["5tuple"],
             "flow_instance_id": f["instance_id"],
@@ -221,8 +306,14 @@ def export_bidirectional_flows(
             "total_bwd_packets": n_bwd,
             "total_fwd_bytes": b_fwd,
             "total_bwd_bytes": b_bwd,
+            "total_fwd_frame_bytes": float(sum(f["fwd_frames"])),
+            "total_bwd_frame_bytes": float(sum(f["bwd_frames"])),
+            "fwd_header_len": float(sum(f["fwd_hdrs"])),
+            "bwd_header_len": float(sum(f["bwd_hdrs"])),
             "flow_iat_mean": float(np.mean(iats)),
             "flow_iat_std": float(np.std(iats)) if len(iats) > 1 else 0.0,
+            "flow_iat_min": float(np.min(iats)),
+            "flow_iat_max": float(np.max(iats)),
             "flow_bytes_per_s": (b_fwd + b_bwd) / dur_sec if dur_sec > 0 else 0.0,
             "flow_packets_per_s": (n_fwd + n_bwd) / dur_sec if dur_sec > 0 else 0.0,
         }
@@ -250,17 +341,25 @@ def export_bidirectional_flows(
                 "start_ts": pkt.timestamp_us,
                 "last_ts": pkt.timestamp_us,
                 "timestamps": [pkt.timestamp_us],
-                "fwd_lens": [pkt.length_bytes],
-                "bwd_lens": [],
+                "fwd_payloads": [pkt.payload_bytes],
+                "bwd_payloads": [],
+                "fwd_frames": [pkt.length_bytes],
+                "bwd_frames": [],
+                "fwd_hdrs": [pkt.header_bytes],
+                "bwd_hdrs": [],
             }
         else:
             cur = active_flows[key]
             cur["last_ts"] = pkt.timestamp_us
             cur["timestamps"].append(pkt.timestamp_us)
             if (pkt.src_ip, pkt.src_port) == cur["init_src"]:
-                cur["fwd_lens"].append(pkt.length_bytes)
+                cur["fwd_payloads"].append(pkt.payload_bytes)
+                cur["fwd_frames"].append(pkt.length_bytes)
+                cur["fwd_hdrs"].append(pkt.header_bytes)
             else:
-                cur["bwd_lens"].append(pkt.length_bytes)
+                cur["bwd_payloads"].append(pkt.payload_bytes)
+                cur["bwd_frames"].append(pkt.length_bytes)
+                cur["bwd_hdrs"].append(pkt.header_bytes)
 
     for cur in active_flows.values():
         finished_flows.append(_finalize(cur))

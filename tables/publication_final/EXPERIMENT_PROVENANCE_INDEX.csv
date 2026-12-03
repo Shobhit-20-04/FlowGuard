@@ -1,0 +1,6 @@
+artifact_id,scope,source_file,seeds,status
+DEF-01,"CSE-CIC-IDS2018 Multi-Day (4 days), Chronological & Cross-Day",results/def01/def01_multiday_summary.csv,"[101, 202, 303, 404, 505]",VERIFIED (CIC-IDS2017 BLOCKED)
+DEF-02,"Physical PCAP Parser, Samplers & Flow Exporter",results/def02/FLOW_MATCHING_AUDIT.csv,N/A (0 PCAPs),BLOCKED (0 local PCAPs; fixture verified)
+DEF-04/05,Sparse Forward Packet Posterior & Conditional Hurdle Bytes,experiments/results_real_2018/def04_multiseed_results.csv,[101..1010] (10 seeds),VERIFIED
+DEF-05-ECE,"Prevalence-Aware Calibration, Prior vs Conditional Shift & SAFE-3WD",results/def05_ece/prevalence_calibration_summary.csv,"[42, 101, 202, 303, 404]",VERIFIED
+FINAL-10SEED,"Unified 10-Seed Replication (Classification, Calibration, Cost, Recon, Runtime)",results/publication_final/final_10seed_raw_results.csv,"[101, 202, 303, 404, 505, 606, 707, 808, 909, 1010]",VERIFIED

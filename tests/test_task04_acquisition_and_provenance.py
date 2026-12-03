@@ -72,5 +72,10 @@ def test_existing_file_reports_local_hash_and_preserves_download_date(tmp_path):
         encoding="utf-8",
     )
     rows = build_provenance_manifest(manifest_path=manifest)
-    cse_rows = [r for r in rows if r["dataset_name"] == "CSE-CIC-IDS2018"]
-    assert cse_rows[0]["download_date"] == "2026-12-01T17:54:34Z"
+    thu_rows = [
+        r for r in rows
+        if r["dataset_name"] == "CSE-CIC-IDS2018"
+        and r["original_archive_name"] == "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv"
+    ]
+    assert len(thu_rows) == 1
+    assert thu_rows[0]["download_date"] == "2026-12-01T17:54:34Z"

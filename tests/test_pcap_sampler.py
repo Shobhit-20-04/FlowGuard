@@ -77,3 +77,104 @@ def test_exporter_inactive_timeout_flow_splitting(tmp_path):
     _, pkts = read_pcap_packets(pcap_path)
     df_flows = export_bidirectional_flows(pkts, inactive_timeout_us=15_000_000.0)
     assert len(df_flows) == 2
+    # Verify L4 payload bytes vs frame bytes
+    assert df_flows["total_fwd_bytes"].iloc[0] == 20
+    assert df_flows["total_fwd_frame_bytes"].iloc[0] == 74
+    assert df_flows["fwd_header_len"].iloc[0] == 40
+
+
+def _build_vlan_ipv4_udp_packet(src_ip: str, dst_ip: str, sport: int, dport: int, payload_len: int = 16) -> bytes:
+    eth_vlan = b"\x00\x11\x22\x33\x44\x55\x66\x77\x88\x99\xaa\xbb\x81\x00\x00\x64\x08\x00"
+    total_len = 20 + 8 + payload_len
+    ip_hdr = struct.pack(
+        "!BBHHHBBH4s4s",
+        0x45, 0, total_len, 2, 0, 64, 17, 0,
+        socket.inet_aton(src_ip),
+        socket.inet_aton(dst_ip),
+    )
+    udp_hdr = struct.pack("!HHHH", sport, dport, 8 + payload_len, 0)
+    return eth_vlan + ip_hdr + udp_hdr + (b"U" * payload_len)
+
+
+def _build_arp_packet() -> bytes:
+    return b"\xff\xff\xff\xff\xff\xff\x66\x77\x88\x99\xaa\xbb\x08\x06" + (b"\x00" * 28)
+
+
+def _build_ipv4_fragment_packet(src_ip: str, dst_ip: str) -> bytes:
+    eth = b"\x00\x11\x22\x33\x44\x55\x66\x77\x88\x99\xaa\xbb\x08\x00"
+    ip_hdr = struct.pack(
+        "!BBHHHBBH4s4s",
+        0x45, 0, 48, 3, 0x0001, 64, 6, 0,  # fragment offset != 0
+        socket.inet_aton(src_ip),
+        socket.inet_aton(dst_ip),
+    )
+    return eth + ip_hdr + (b"\x00" * 28)
+
+
+def _build_icmp_packet(src_ip: str, dst_ip: str) -> bytes:
+    eth = b"\x00\x11\x22\x33\x44\x55\x66\x77\x88\x99\xaa\xbb\x08\x00"
+    ip_hdr = struct.pack(
+        "!BBHHHBBH4s4s",
+        0x45, 0, 28, 4, 0, 64, 1, 0,  # proto=1 (ICMP)
+        socket.inet_aton(src_ip),
+        socket.inet_aton(dst_ip),
+    )
+    return eth + ip_hdr + (b"\x08\x00\x00\x00\x00\x01\x00\x01")
+
+
+def test_unsupported_protocols_rejected_without_fake_flows(tmp_path):
+    pcap_path = tmp_path / "mixed_protocols.pcap"
+    specs = [
+        (100, 0, _build_vlan_ipv4_udp_packet("10.1.0.1", "10.1.0.2", 5353, 53, 16)),
+        (100, 1000, _build_arp_packet()),
+        (100, 2000, _build_ipv4_fragment_packet("10.1.0.1", "10.1.0.2")),
+        (100, 3000, _build_icmp_packet("10.1.0.1", "10.1.0.2")),
+    ]
+    _write_test_pcap(pcap_path, specs)
+
+    meta, pkts = read_pcap_packets(pcap_path)
+    assert meta["total_packets_read"] == 4
+    assert meta["accepted_packets"] == 1
+    assert meta["vlan_packets_parsed"] == 1
+    assert meta["rejected_non_ipv4"] == 1
+    assert meta["fragmented_packets_skipped"] == 1
+    assert meta["rejected_non_tcp_udp"] == 1
+    assert len(pkts) == 1
+    assert pkts[0].protocol == 17
+    assert pkts[0].payload_bytes == 16
+
+    df_flows = export_bidirectional_flows(pkts)
+    assert len(df_flows) == 1
+    assert not df_flows["flow_5tuple"].str.contains("0.0.0.0").any()
+
+
+def test_pcapng_rejected_explicitly(tmp_path):
+    pcapng_path = tmp_path / "capture.pcapng"
+    pcapng_path.write_bytes(struct.pack("<I", 0x0A0D0D0A) + (b"\x00" * 24))
+    with pytest.raises(ValueError, match="PCAPNG"):
+        read_pcap_packets(pcapng_path)
+
+
+def test_evaluate_pcap_file_end_to_end_on_controlled_fixture(tmp_path):
+    from experiments.run_pcap_validation import evaluate_pcap_file
+
+    pcap_path = tmp_path / "multi_flow.pcap"
+    specs = []
+    # Flow 1: 12 fwd + 8 bwd TCP packets
+    for i in range(12):
+        specs.append((1000, i * 50_000, _build_eth_ipv4_tcp_packet("192.168.1.10", "192.168.1.20", 40001, 443, 50)))
+    for i in range(8):
+        specs.append((1000, i * 60_000 + 10_000, _build_eth_ipv4_tcp_packet("192.168.1.20", "192.168.1.10", 443, 40001, 100)))
+    # Flow 2: 10 fwd UDP packets via VLAN
+    for i in range(10):
+        specs.append((1001, i * 40_000, _build_vlan_ipv4_udp_packet("192.168.1.11", "8.8.8.8", 55000, 53, 32)))
+    _write_test_pcap(pcap_path, specs)
+
+    res = evaluate_pcap_file(pcap_path, seed=42)
+    assert set(res.keys()) == {"packet_metrics", "flow_matching", "reconstruction", "parser_meta"}
+    assert len(res["packet_metrics"]) == 5
+    assert len(res["flow_matching"]) == 5
+    assert len(res["reconstruction"]) == 25
+    assert res["parser_meta"]["accepted_packets"].iloc[0] == 30
+    assert (res["flow_matching"]["original_flows"] == 2).all()
+

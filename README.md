@@ -3,7 +3,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Framework](https://img.shields.io/badge/Framework-SAFE--3WD-success.svg)](docs/ARCHITECTURE.md)
-[![Tests](https://img.shields.io/badge/Tests-156%20Passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-164%20Passed-brightgreen.svg)](tests/)
 [![CLI](https://img.shields.io/badge/CLI-flowguard-blue.svg)](flowguard/cli.py)
 
 **FlowGuard** is an open-source, reproducible research framework for **Sampling-Aware Network Intrusion Detection Systems (NIDS)** under packet decimation (e.g., 1-in-10 to 1-in-100 sampling rates) and burst packet loss.
@@ -27,11 +27,12 @@ Conventional ML-NIDS models suffer severe performance degradation when deployed 
 
 | Validation Dimension | Status | Details |
 |:---|:---|:---|
-| **Synthetic Benchmark Validation** | **[VERIFIED]** | 50,000 multi-modal synthetic flows (`data/processed/`): 32,500 train, 7,500 calibration, 10,000 test (`target_label`). |
+| **Synthetic Benchmark Validation** | **[VERIFIED]** | 50,000 multi-modal synthetic flows (`data/processed/`): 32,500 train, 7,500 calibration, 10,000 test (`target_label`). Unified 10-seed replication in `results/publication_final/`. |
 | **Sampling Simulation Scope** | **[VERIFIED]** | `PacketSamplingSimulator` is a **feature-space approximation** on aggregated flow records. Not raw PCAP packet-sequence sampling. |
-| **CSE-CIC-IDS2018 (`01-03-2018`)** | **[SINGLE-DAY VERIFIED]** | 331,100 real flows (`data/processed_real_2018/`). 10-seed DEF-04, DEF-05, and E2E revalidation completed (`docs/research/audits/TASK07_REAL_DATA_REVALIDATION.md`). Remaining 9 days missing. |
-| **CIC-IDS2017 & Physical PCAPs** | **[BLOCKED]** | `0/8` CIC-IDS2017 CSVs and `0` real `.pcap` files present locally. |
-| **Automated Test Suite** | **[VERIFIED]** | **156 passed in 21.07s** under `pytest tests -q -W error` (Python 3.11.9). |
+| **CSE-CIC-IDS2018 Multi-Day (DEF-01)** | **[4-DAY VERIFIED]** | 4 real capture days (`16-02-2018`, `21-02-2018`, `28-02-2018`, `01-03-2018`) validated chronologically & cross-day (`results/def01/def01_multiday_summary.csv`). |
+| **CIC-IDS2017 & Physical PCAPs (DEF-02)** | **[BLOCKED]** | `0/8` CIC-IDS2017 CSVs and `0` real `.pcap` files present locally (`results/def02/`). |
+| **Prevalence Calibration (DEF-05-ECE)** | **[VERIFIED]** | 5-seed evaluation across natural, low (`1%–10%`), high (`50%`), and shifted prevalences (`results/def05_ece/`). |
+| **Automated Test Suite** | **[VERIFIED]** | **`164 passed in 22.12s`** under `pytest tests -q -W error` (Python 3.11.9). |
 
 ---
 

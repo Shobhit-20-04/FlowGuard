@@ -1,0 +1,5 @@
+day_id,filename,total_rows,n_features,split_strategy,quarantined_rows,train_rows,cal_rows,test_rows,test_attack_prevalence,label_counts
+Friday-16-02-2018,Friday-16-02-2018_TrafficForML_CICFlowMeter.csv,1048574,65,chronological_timestamp,0,60000,157343,209072,0.8558582689217111,"{'DoS attacks-Hulk': 461912, 'Benign': 446772, 'DoS attacks-SlowHTTPTest': 139890}"
+Thursday-01-03-2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,331100,69,chronological_timestamp,0,60000,49670,66212,0.16237237962907025,"{'Benign': 238037, 'Infilteration': 93063}"
+Wednesday-21-02-2018,Wednesday-21-02-2018_TrafficForML_CICFlowMeter.csv,1048575,66,chronological_timestamp,0,60000,157669,208577,0.49897639720582804,"{'DDOS attack-HOIC': 686012, 'Benign': 360833, 'DDOS attack-LOIC-UDP': 1730}"
+Wednesday-28-02-2018,Wednesday-28-02-2018_TrafficForML_CICFlowMeter.csv,613071,69,chronological_timestamp,0,60000,92999,121461,0.23325182568890426,"{'Benign': 544200, 'Infilteration': 68871}"

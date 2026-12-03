@@ -1,0 +1,3 @@
+dataset,available,files_found,expected_files,status
+CSE-CIC-IDS2018,True,4,10,PARTIAL_MULTI_DAY_AVAILABLE
+CIC-IDS2017,False,0,8,BLOCKED_NO_LOCAL_CSVS
