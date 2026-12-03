@@ -1,0 +1,7 @@
+dataset_name,official_source,capture_file,file_size_bytes,sha256_hash,format,linktype,ground_truth_label,status
+USTC-TFC2016,"https://github.com/yungshenglu/USTC-TFC2016 (Wang et al., ICOIN 2017)",benign/BitTorrent.pcap,7686388,f4c4c59d460c6748110e6a0288c84a1362d7a3fa8a34b7a5cbe423de9e903deb,libpcap,1,Benign,VERIFIED_REAL_PCAP
+USTC-TFC2016,"https://github.com/yungshenglu/USTC-TFC2016 (Wang et al., ICOIN 2017)",benign/Gmail.pcap,9497320,6b10fa77c165de6d621842f9becb158d9630b0c913ddf6df2f943a839b142d17,libpcap,1,Benign,VERIFIED_REAL_PCAP
+USTC-TFC2016,"https://github.com/yungshenglu/USTC-TFC2016 (Wang et al., ICOIN 2017)",benign/MySQL.pcap,23450490,fa5eda45d90a9c5835d9193d2708cac2a7380722be464bf961efe7b32f861b99,libpcap,1,Benign,VERIFIED_REAL_PCAP
+USTC-TFC2016,"https://github.com/yungshenglu/USTC-TFC2016 (Wang et al., ICOIN 2017)",malware/Miuref.pcap,17196739,ec2476c9fb34a202b11d1138286143ad2cd7055fbc9401baf150b3d513c3d0ae,libpcap,1,Malware,VERIFIED_REAL_PCAP
+USTC-TFC2016,"https://github.com/yungshenglu/USTC-TFC2016 (Wang et al., ICOIN 2017)",malware/Tinba.pcap,2680243,fd893402b392188a4c2a79055776e03def1b7f3ac528397464b93fa848bf9670,libpcap,1,Malware,VERIFIED_REAL_PCAP
+USTC-TFC2016,"https://github.com/yungshenglu/USTC-TFC2016 (Wang et al., ICOIN 2017)",malware/Zeus.pcap,14094482,d38e6cd7e9e063afe5696fd6a605350b57cc430ac21b32acbec7af70ec45d414,libpcap,1,Malware,VERIFIED_REAL_PCAP

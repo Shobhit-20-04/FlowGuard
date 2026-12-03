@@ -178,3 +178,43 @@ def test_evaluate_pcap_file_end_to_end_on_controlled_fixture(tmp_path):
     assert res["parser_meta"]["accepted_packets"].iloc[0] == 30
     assert (res["flow_matching"]["original_flows"] == 2).all()
 
+
+def test_empty_capture_and_out_of_order_and_truncated_and_ipv6(tmp_path):
+    # 1. Empty capture (valid global header, 0 packets)
+    empty_p = tmp_path / "empty.pcap"
+    _write_test_pcap(empty_p, [])
+    meta_e, pkts_e = read_pcap_packets(empty_p)
+    assert meta_e["total_packets_read"] == 0
+    assert len(pkts_e) == 0
+    assert export_bidirectional_flows(pkts_e).empty
+
+    # 2. Out-of-order packets sorted cleanly by timestamp_us -> non-negative flow_duration
+    ooo_p = tmp_path / "ooo.pcap"
+    pkt_raw = _build_eth_ipv4_tcp_packet("10.0.0.1", "10.0.0.2", 5000, 80, 10)
+    _write_test_pcap(ooo_p, [(200, 0, pkt_raw), (100, 0, pkt_raw)])
+    _, pkts_ooo = read_pcap_packets(ooo_p)
+    df_ooo = export_bidirectional_flows(pkts_ooo, inactive_timeout_us=120_000_000.0)
+    assert len(df_ooo) == 1
+    assert df_ooo["flow_duration"].iloc[0] == 100_000_000.0
+
+    # 3. IPv6 rejected cleanly + truncated trailing record tracked
+    ipv6_eth = b"\x00\x11\x22\x33\x44\x55\x66\x77\x88\x99\xaa\xbb\x86\xdd" + (b"\x60" + b"\x00" * 39)
+    trunc_p = tmp_path / "trunc_ipv6.pcap"
+    _write_test_pcap(trunc_p, [(10, 0, ipv6_eth)])
+    with open(trunc_p, "ab") as f:
+        f.write(b"\x01\x02\x03\x04")  # partial packet header
+    meta_t, pkts_t = read_pcap_packets(trunc_p)
+    assert meta_t["rejected_non_ipv4"] == 1
+    assert meta_t["truncated_trailing_records"] == 1
+    assert len(pkts_t) == 0
+
+    # 4. Non-Ethernet linktype rejected cleanly
+    raw_link_p = tmp_path / "raw_link.pcap"
+    ghdr = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 101)  # LINKTYPE_RAW=101
+    phdr = struct.pack("<IIII", 1, 0, len(pkt_raw), len(pkt_raw))
+    raw_link_p.write_bytes(ghdr + phdr + pkt_raw)
+    meta_l, pkts_l = read_pcap_packets(raw_link_p)
+    assert meta_l["rejected_non_ethernet"] == 1
+    assert len(pkts_l) == 0
+
+
