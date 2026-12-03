@@ -1,18 +1,109 @@
 """
-FlowGuard Cost-Sensitive Threshold Calibrator
-============================================
+FlowGuard Cost-Sensitive Threshold Calibrator & Artifact Management
+===================================================================
 
 Optimizes SAFE-3WD decision boundaries (tau_safe, tau_attack, sigma_thresh)
 strictly on the Calibration Set via cost-sensitive operational risk minimization:
   min Cost = C_FN * FN + C_FP * FP + C_INV * INV
+
+Provides the standardized CalibrationArtifact serialization bundle to guarantee
+reproducibility and strict model-calibration pairing.
 """
 
+import json
+import logging
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
+
 import numpy as np
 import pandas as pd
 
 from flowguard.decision.safe_3wd import SafeThreeWayDecisionEngine
 from flowguard.uncertainty.propagator import RiskProfile
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class CalibrationArtifact:
+    """
+    Serializable record of calibrated SAFE-3WD decision thresholds, operational cost assumptions,
+    and associated model/schema hashes.
+    """
+    policy: str
+    tau_safe: float
+    tau_attack: float
+    sigma_thresh: float
+    cost_matrix: Dict[str, float]
+    min_coverage: float
+    best_cost: float
+    constraint_satisfied: bool
+    sampling_rate: float
+    calibration_seed: int
+    k_sigma: float = 1.0
+    alpha_confidence: Optional[float] = 0.90
+    model_artifact_identifier: str = "unknown"
+    model_binary_hash: Optional[str] = None
+    feature_schema_hash: Optional[str] = None
+    split_name: str = "calibration"
+    timestamp: str = ""
+    version: str = "1.0.0"
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+    def save(self, path: Union[str, Path]) -> Path:
+        """Saves calibration artifact as JSON."""
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(self.to_dict(), f, indent=2)
+        logger.info(f"Saved CalibrationArtifact to {p.resolve()}")
+        return p
+
+    @classmethod
+    def load(cls, path: Union[str, Path]) -> "CalibrationArtifact":
+        """Loads and parses calibration artifact JSON."""
+        p = Path(path)
+        if not p.exists():
+            raise FileNotFoundError(f"Calibration artifact not found: {p.resolve()}")
+        with open(p, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return cls(**data)
+
+    def verify_compatibility(self, model_bundle: Any) -> None:
+        """
+        Validates that this calibration artifact is compatible with the provided model bundle.
+        Raises ValueError if feature schema hashes disagree.
+        """
+        if self.feature_schema_hash and hasattr(model_bundle, "schema_hash"):
+            if self.feature_schema_hash != model_bundle.schema_hash:
+                raise ValueError(
+                    f"Model-Calibration Incompatibility: Schema hash mismatch! "
+                    f"Calibration schema: {self.feature_schema_hash}, "
+                    f"Model schema: {model_bundle.schema_hash}"
+                )
+
+        if self.model_binary_hash and hasattr(model_bundle, "model_metadata"):
+            saved_bin_hash = model_bundle.model_metadata.get("model_binary_hash")
+            if saved_bin_hash and self.model_binary_hash != saved_bin_hash:
+                logger.warning(
+                    f"Model binary hash mismatch: calibration artifact was fitted with model "
+                    f"{self.model_binary_hash[:12]} but loaded model is {saved_bin_hash[:12]}."
+                )
+
+    def create_engine(self) -> SafeThreeWayDecisionEngine:
+        """Instantiates SafeThreeWayDecisionEngine using calibrated parameters."""
+        return SafeThreeWayDecisionEngine(
+            tau_safe=self.tau_safe,
+            tau_attack=self.tau_attack,
+            max_acceptable_variance=self.sigma_thresh,
+            policy=self.policy,
+            k_sigma=self.k_sigma,
+            alpha_confidence=self.alpha_confidence,
+        )
 
 
 class CostSensitiveThresholdCalibrator:
@@ -70,6 +161,15 @@ class CostSensitiveThresholdCalibrator:
         """
         y_cal = np.asarray(y_calibration).ravel()
         n_samples = len(y_cal)
+        if n_samples == 0:
+            raise ValueError("Cannot fit CostSensitiveThresholdCalibrator on an empty calibration set.")
+        if n_samples != len(calibration_risk_profile.risk_min):
+            raise ValueError(
+                f"Calibration length mismatch: y_calibration ({n_samples}) != "
+                f"calibration_risk_profile ({len(calibration_risk_profile.risk_min)})."
+            )
+        if not set(np.unique(y_cal)).issubset({0, 1}):
+            raise ValueError(f"y_calibration must be binary {{0, 1}}, got unique values {np.unique(y_cal).tolist()}.")
 
         r_min = calibration_risk_profile.risk_min
         r_max = calibration_risk_profile.risk_max
@@ -187,8 +287,7 @@ class CostSensitiveThresholdCalibrator:
             self.optimal_tau_safe_, self.optimal_tau_attack_, self.optimal_sigma_thresh_ = best_fallback_params
             self.best_cost_ = best_fallback_cost
             self.constraint_satisfied_ = False
-            import logging
-            logging.getLogger(__name__).warning(
+            logger.warning(
                 f"Calibrator: min_coverage constraint ({self.min_coverage:.2f}) could not be satisfied. "
                 f"Selected maximum achievable coverage fallback ({max_fallback_coverage:.2f})."
             )
@@ -212,4 +311,44 @@ class CostSensitiveThresholdCalibrator:
             policy=self.policy,
             k_sigma=self.k_sigma,
             alpha_confidence=self.alpha_confidence,
+        )
+
+    def to_artifact(
+        self,
+        sampling_rate: float,
+        calibration_seed: int = 42,
+        model_artifact_identifier: str = "unknown",
+        model_binary_hash: Optional[str] = None,
+        feature_schema_hash: Optional[str] = None,
+        split_name: str = "calibration",
+    ) -> CalibrationArtifact:
+        """
+        Packages calibrated parameters into a reproducible CalibrationArtifact.
+        """
+        if not self.is_fitted:
+            raise RuntimeError("Calibrator must be fitted before creating CalibrationArtifact!")
+
+        return CalibrationArtifact(
+            policy=self.policy,
+            tau_safe=self.optimal_tau_safe_,
+            tau_attack=self.optimal_tau_attack_,
+            sigma_thresh=self.optimal_sigma_thresh_,
+            k_sigma=self.k_sigma,
+            alpha_confidence=self.alpha_confidence,
+            cost_matrix={
+                "cost_fn": self.cost_fn,
+                "cost_fp": self.cost_fp,
+                "cost_inv": self.cost_inv,
+            },
+            min_coverage=self.min_coverage,
+            best_cost=self.best_cost_,
+            constraint_satisfied=self.constraint_satisfied_,
+            sampling_rate=float(sampling_rate),
+            calibration_seed=int(calibration_seed),
+            model_artifact_identifier=model_artifact_identifier,
+            model_binary_hash=model_binary_hash,
+            feature_schema_hash=feature_schema_hash,
+            split_name=split_name,
+            timestamp=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+            version="1.0.0",
         )

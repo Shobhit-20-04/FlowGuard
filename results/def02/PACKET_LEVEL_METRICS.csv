@@ -1,0 +1,2 @@
+status,mechanism,sampling_rate,original_packets,retained_packets,packet_retention_ratio
+BLOCKED,NONE,,0,0,

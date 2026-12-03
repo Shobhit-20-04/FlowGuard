@@ -1,0 +1,45 @@
+dataset,condition,sampling_rate,comparison,metric,cohens_d,cohens_d_magnitude,cliffs_delta,cliffs_delta_magnitude
+CSE-CIC-IDS2018 (01-03-2018),asymmetric_0.10_0.01,0.055,FlowGuard vs B1: Oblivious,operational_cost,-184.81009210796225,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),asymmetric_0.10_0.01,0.055,FlowGuard vs B2: Rescaling (1/p),operational_cost,-5.439795277322061,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),asymmetric_0.10_0.01,0.055,FlowGuard vs B3: Sampling-Augmented,operational_cost,-112.49616193766101,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),asymmetric_0.10_0.01,0.055,FlowGuard vs B4: Tree Ensemble,operational_cost,-68.37660693055169,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.01,FlowGuard vs B1: Oblivious,operational_cost,-13.906908117413908,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.01,FlowGuard vs B2: Rescaling (1/p),operational_cost,-4.707947838477811,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.01,FlowGuard vs B3: Sampling-Augmented,operational_cost,-8.386297701442126,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.01,FlowGuard vs B4: Tree Ensemble,operational_cost,-14.608102120954376,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.02,FlowGuard vs B1: Oblivious,operational_cost,-25.20710716411416,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.02,FlowGuard vs B2: Rescaling (1/p),operational_cost,-5.126086782108682,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.02,FlowGuard vs B3: Sampling-Augmented,operational_cost,-13.765147206282286,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.02,FlowGuard vs B4: Tree Ensemble,operational_cost,-25.710446465336567,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.05,FlowGuard vs B1: Oblivious,operational_cost,-38.855454057848696,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.05,FlowGuard vs B2: Rescaling (1/p),operational_cost,-5.649990035691587,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.05,FlowGuard vs B3: Sampling-Augmented,operational_cost,-23.62032062290635,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.05,FlowGuard vs B4: Tree Ensemble,operational_cost,-39.62763989658666,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.1,FlowGuard vs B1: Oblivious,operational_cost,-57.6474175048931,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.1,FlowGuard vs B2: Rescaling (1/p),operational_cost,-6.346227108268549,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.1,FlowGuard vs B3: Sampling-Augmented,operational_cost,-91.12548750710428,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.1,FlowGuard vs B4: Tree Ensemble,operational_cost,-86.73989195041995,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.2,FlowGuard vs B1: Oblivious,operational_cost,-100.26804932168665,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.2,FlowGuard vs B2: Rescaling (1/p),operational_cost,-8.624170088784144,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.2,FlowGuard vs B3: Sampling-Augmented,operational_cost,-148.3054403825689,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.2,FlowGuard vs B4: Tree Ensemble,operational_cost,-69.29106751708846,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.5,FlowGuard vs B1: Oblivious,operational_cost,-11.204731519786199,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.5,FlowGuard vs B2: Rescaling (1/p),operational_cost,-17.929553727259858,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.5,FlowGuard vs B3: Sampling-Augmented,operational_cost,-166.61736016335388,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,0.5,FlowGuard vs B4: Tree Ensemble,operational_cost,-253.87034524606085,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,1.0,FlowGuard vs B1: Oblivious,operational_cost,-201.52973256733313,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,1.0,FlowGuard vs B2: Rescaling (1/p),operational_cost,-201.52973256733313,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,1.0,FlowGuard vs B3: Sampling-Augmented,operational_cost,-129.3908545780367,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),bernoulli,1.0,FlowGuard vs B4: Tree Ensemble,operational_cost,-103.79022982632463,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),burst_loss_0.15_b5,0.85,FlowGuard vs B1: Oblivious,operational_cost,-187.07234342476892,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),burst_loss_0.15_b5,0.85,FlowGuard vs B2: Rescaling (1/p),operational_cost,-88.91349708141416,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),burst_loss_0.15_b5,0.85,FlowGuard vs B3: Sampling-Augmented,operational_cost,-120.33206658728608,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),burst_loss_0.15_b5,0.85,FlowGuard vs B4: Tree Ensemble,operational_cost,-89.14118365205589,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),periodic_M20,0.05,FlowGuard vs B1: Oblivious,operational_cost,-78.82470248701964,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),periodic_M20,0.05,FlowGuard vs B2: Rescaling (1/p),operational_cost,-5.534266620185235,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),periodic_M20,0.05,FlowGuard vs B3: Sampling-Augmented,operational_cost,-137.73366905622885,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),periodic_M20,0.05,FlowGuard vs B4: Tree Ensemble,operational_cost,-141.79706105912675,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),unseen_bernoulli_0.005,0.005,FlowGuard vs B1: Oblivious,operational_cost,-25.10091907396663,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),unseen_bernoulli_0.005,0.005,FlowGuard vs B2: Rescaling (1/p),operational_cost,-5.138643714129725,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),unseen_bernoulli_0.005,0.005,FlowGuard vs B3: Sampling-Augmented,operational_cost,-15.383713817349223,Large,-1.0,Large
+CSE-CIC-IDS2018 (01-03-2018),unseen_bernoulli_0.005,0.005,FlowGuard vs B4: Tree Ensemble,operational_cost,-25.357545791975348,Large,-1.0,Large

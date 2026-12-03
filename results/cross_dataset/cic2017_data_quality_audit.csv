@@ -1,0 +1,9 @@
+file,rows,duplicate_rows,nan_cells,inf_cells,attack_rows,benign_rows,attack_prevalence
+Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv,225745,4455,68,0,128027,97718,0.5671310549513832
+Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv,286467,166889,742,0,158930,127537,0.5547933967961406
+Friday-WorkingHours-Morning.pcap_ISCX.csv,191033,14908,244,0,1966,189067,0.010291415619290908
+Monday-WorkingHours.pcap_ISCX.csv,529918,70820,874,0,0,529918,0.0
+Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv,288602,80911,414,0,36,288566,0.00012473926029618645
+Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv,170366,14440,270,0,2180,168186,0.01279598041862813
+Tuesday-WorkingHours.pcap_ISCX.csv,445909,56042,528,0,13835,432074,0.031026509893274188
+Wednesday-workingHours.pcap_ISCX.csv,692703,107477,2594,0,252672,440031,0.36476238734349353

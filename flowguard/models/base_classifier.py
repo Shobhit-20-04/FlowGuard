@@ -92,6 +92,36 @@ class BaseIntrusionClassifier:
         self.is_fitted = True
         return self
 
+    @property
+    def classes_(self) -> Optional[np.ndarray]:
+        """Returns the underlying model's classes_ array if available."""
+        if not self.is_fitted:
+            return None
+        cls = getattr(self.model, "classes_", None)
+        return np.asarray(cls) if cls is not None else None
+
+    def _resolve_attack_column_index(self, attack_class: Any = 1) -> int:
+        """
+        Inspects model.classes_ to determine which predict_proba column
+        corresponds to the attack class. Never assumes column 1 blindly.
+        """
+        classes = self.classes_
+        if classes is None or len(classes) != 2:
+            raise ValueError(
+                f"Cannot safely map predict_proba() output: missing or non-binary classes_={classes}."
+            )
+        matches = [i for i, c in enumerate(classes) if c == attack_class]
+        if not matches and attack_class == 1:
+            matches = [
+                i for i, c in enumerate(classes)
+                if isinstance(c, str) and c.strip().upper() == "ATTACK"
+            ]
+        if len(matches) != 1:
+            raise ValueError(
+                f"Cannot uniquely identify attack class {attack_class!r} in classes_={classes.tolist()}."
+            )
+        return int(matches[0])
+
     def predict(self, X: Union[pd.DataFrame, np.ndarray], threshold: float = 0.5) -> np.ndarray:
         """
         Predicts binary intrusion label (0: Benign, 1: Attack) given decision threshold.
@@ -99,16 +129,24 @@ class BaseIntrusionClassifier:
         probs = self.predict_proba(X)
         return (probs >= threshold).astype(np.int32)
 
-    def predict_proba(self, X: Union[pd.DataFrame, np.ndarray]) -> np.ndarray:
+    def predict_proba(
+        self,
+        X: Union[pd.DataFrame, np.ndarray],
+        attack_class: Any = 1,
+    ) -> np.ndarray:
         """
-        Returns continuous attack probability score P(Attack | X) in [0, 1].
+        Returns continuous attack probability score P(Attack | X) in [0, 1],
+        explicitly resolving the attack column from self.classes_.
         """
         if not self.is_fitted:
             raise RuntimeError("Classifier must be fitted before predict_proba()!")
-        probs = self.model.predict_proba(X)
+        probs = np.asarray(self.model.predict_proba(X), dtype=np.float64)
+        if probs.ndim == 1:
+            return np.clip(probs, 0.0, 1.0)
         if probs.shape[1] == 2:
-            return probs[:, 1]
-        return probs[:, 0]
+            attack_idx = self._resolve_attack_column_index(attack_class=attack_class)
+            return np.clip(probs[:, attack_idx], 0.0, 1.0)
+        raise ValueError(f"Expected binary classifier with 2 probability columns, got shape {probs.shape}.")
 
     @property
     def feature_importances_(self) -> pd.Series:

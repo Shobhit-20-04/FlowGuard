@@ -72,10 +72,11 @@ class ThreeWayDecisionResult:
 
 class SafeThreeWayDecisionEngine:
     """
-    Risk-Based Three-Way Decision Policy (SAFE-3WD).
+    Cost-Sensitive Selective Three-Way Decision Policy (SAFE-3WD).
 
-    Decisions are evaluated over the full propagated risk interval [R_min, R_max]
-    and predictive variance sigma_R^2, avoiding overconfident mistakes on sampled traffic.
+    Applies a quantile/moment interval-overlap and variance-gate heuristic over the
+    propagated empirical Monte Carlo prediction interval [L, U] and input-reconstruction
+    variance sigma_R^2 (tuned via finite-grid search on the calibration split).
     """
     def __init__(
         self,
@@ -93,7 +94,7 @@ class SafeThreeWayDecisionEngine:
             raise ValueError(f"Unknown decision policy '{policy}'. Must be 'quantile' or 'moment'.")
 
         if alpha_confidence is not None:
-            assert 0.0 < alpha_confidence <= 1.0, (
+            assert np.isfinite(alpha_confidence) and 0.0 < alpha_confidence <= 1.0, (
                 f"alpha_confidence must be in (0, 1], got {alpha_confidence}"
             )
 
@@ -128,8 +129,8 @@ class SafeThreeWayDecisionEngine:
         var_ok = (r_var <= self.max_acceptable_variance)
 
         if self.policy == "quantile":
-            # Quantile Credible Interval Policy:
-            # For confidence level alpha in (0, 1), evaluates central credible interval:
+            # Empirical Monte Carlo Prediction Interval Policy:
+            # For nominal level alpha in (0, 1), evaluates central empirical interval:
             # Lower bound L = Q((1 - alpha) / 2)  (e.g., q05 for alpha=0.90)
             # Upper bound U = Q((1 + alpha) / 2)  (e.g., q95 for alpha=0.90)
             # If alpha_confidence is 1.0 or None, falls back to sample extrema [r_min, r_max].

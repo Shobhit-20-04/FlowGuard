@@ -103,7 +103,7 @@ def test_uncertainty_propagator_bounds(sample_flow_data):
     ]
 
 
-def test_epistemic_spread_widens_under_sampling(sample_flow_data):
+def test_input_reconstruction_spread_widens_under_sampling(sample_flow_data):
     (X_train, y_train), _, (X_test, _) = sample_flow_data
     base_clf = BaseIntrusionClassifier(model_type="lightgbm", random_state=42, n_estimators=50)
     base_clf.fit(X_train, y_train)

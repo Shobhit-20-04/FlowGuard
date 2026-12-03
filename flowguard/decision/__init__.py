@@ -11,10 +11,14 @@ from flowguard.decision.safe_3wd import (
     SafeThreeWayDecisionEngine,
     ThreeWayDecisionResult,
 )
-from flowguard.decision.calibrator import CostSensitiveThresholdCalibrator
+from flowguard.decision.calibrator import (
+    CalibrationArtifact,
+    CostSensitiveThresholdCalibrator,
+)
 
 __all__ = [
     "SafeThreeWayDecisionEngine",
     "ThreeWayDecisionResult",
     "CostSensitiveThresholdCalibrator",
+    "CalibrationArtifact",
 ]

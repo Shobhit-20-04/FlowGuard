@@ -14,7 +14,10 @@ from typing import Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from flowguard.sampling.distortion_math import gilbert_elliott_parameters
+from flowguard.sampling.distortion_math import (
+    gilbert_elliott_parameters,
+    validate_sampling_rate,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +34,12 @@ ADDITIVE_BYTE_FEATURES = {
 
 class PacketSamplingSimulator:
     """
-    Simulates packet-level decimation mechanisms on tabular flow feature vectors.
+    Feature-space approximation of packet sampling and loss mechanisms on aggregated
+    flow feature vectors (NOT a raw PCAP/packet-sequence decimation simulator).
+
+    Supports two telemetry deployment modes via `drop_unobserved`:
+    - Mode 1 (`drop_unobserved=True`): Export-visible flows only (NetFlow/IPFIX behavior).
+    - Mode 2 (`drop_unobserved=False`): Externally known flow population (retains k=0 flows).
     """
     def __init__(self, seed: int = 42):
         self.seed = seed
@@ -56,11 +64,11 @@ class PacketSamplingSimulator:
             If True, flows where zero packets are captured (k_tot == 0) are dropped from the DataFrame,
             matching export-only NetFlow behavior. If False, retains zero-observation flows with k=0.
         """
-        p = float(np.clip(sampling_rate, 1e-4, 1.0))
+        p = validate_sampling_rate(sampling_rate, name="sampling_rate")
         if p >= 1.0:
             return X.copy()
 
-        df = X.copy()
+        df = X.astype(np.float64)
 
         # Identify forward and backward packet count columns
         fwd_col = "total_fwd_packets" if "total_fwd_packets" in df.columns else None
@@ -126,11 +134,21 @@ class PacketSamplingSimulator:
                     df[col] = np.maximum(0.0, df[bwd_col].values * 20.0) if bwd_col else df[col].values * bwd_ratio
 
         # 3. Distort temporal & Inter-Arrival Time (IAT) moments
+        # Note: iat_total is a cumulative duration sum (<= true duration), NOT a per-packet mean IAT.
         iat_inflation = 1.0 / p
         for col in df.columns:
             col_l = col.lower()
-            if "iat" in col_l and ("mean" in col_l or "total" in col_l or "max" in col_l or "min" in col_l):
+            if "iat" in col_l and ("mean" in col_l or "max" in col_l or "min" in col_l):
                 df[col] = np.maximum(0.0, df[col].values * iat_inflation)
+            elif "iat_total" in col_l:
+                total_k_tmp = (df[fwd_col].values + df[bwd_col].values) if (fwd_col and bwd_col) else np.ones(n_rows)
+                n_orig_tmp = fwd_orig + bwd_orig
+                multi_tmp = total_k_tmp > 1
+                df[col] = df[col].astype(np.float64)
+                df.loc[~multi_tmp, col] = 0.0
+                if multi_tmp.any():
+                    dur_scale_tmp = (total_k_tmp[multi_tmp] - 1.0) / np.maximum(1.0, n_orig_tmp[multi_tmp] - 1.0)
+                    df.loc[multi_tmp, col] = np.maximum(0.0, df.loc[multi_tmp, col].values * dur_scale_tmp)
             elif "iat_std" in col_l:
                 var_multiplier = np.sqrt(max(1.0, (2.0 - p) / (p ** 2)))
                 df[col] = np.maximum(0.0, df[col].values * var_multiplier * 0.5)
@@ -229,7 +247,7 @@ class PacketSamplingSimulator:
         if M == 1:
             return X.copy()
 
-        df = X.copy()
+        df = X.astype(np.float64)
         fwd_col = "total_fwd_packets" if "total_fwd_packets" in df.columns else None
         bwd_col = "total_bwd_packets" if "total_bwd_packets" in df.columns else None
 
@@ -329,7 +347,7 @@ class PacketSamplingSimulator:
         p_bg = params["p_BG"]
         pi_b = params["pi_Bad"]
 
-        df = X.copy()
+        df = X.astype(np.float64)
         fwd_col = "total_fwd_packets" if "total_fwd_packets" in df.columns else None
         bwd_col = "total_bwd_packets" if "total_bwd_packets" in df.columns else None
 
@@ -409,9 +427,9 @@ class PacketSamplingSimulator:
         """
         Simulates asymmetric directional packet sampling (disparate rates on ingress vs egress).
         """
-        df = X.copy()
-        p_fwd = float(np.clip(forward_rate, 1e-4, 1.0))
-        p_bwd = float(np.clip(backward_rate, 1e-4, 1.0))
+        df = X.astype(np.float64)
+        p_fwd = validate_sampling_rate(forward_rate, name="forward_rate")
+        p_bwd = validate_sampling_rate(backward_rate, name="backward_rate")
 
         fwd_col = "total_fwd_packets" if "total_fwd_packets" in df.columns else None
         bwd_col = "total_bwd_packets" if "total_bwd_packets" in df.columns else None

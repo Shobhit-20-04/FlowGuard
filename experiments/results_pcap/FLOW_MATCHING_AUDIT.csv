@@ -1,0 +1,2 @@
+status,reason,original_flows,sampled_flows,matched_flows,split_flows,unmatched_flows
+BLOCKED,0 .pcap/.pcapng files in data/raw/CIC-IDS2017/pcap/ and data/raw/CSE-CIC-IDS2018/pcap/ (smallest S3 pcap.zip is 36.75 GB),0,0,0,0,0

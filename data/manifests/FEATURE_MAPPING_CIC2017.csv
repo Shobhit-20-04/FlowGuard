@@ -1,0 +1,106 @@
+raw_column_name,canonical_name,feature_group
+Flow ID,flow_id,identifier_dropped
+Source IP,source_ip,identifier_dropped
+Src IP,source_ip,identifier_dropped
+Source Port,source_port,identifier_dropped
+Src Port,source_port,identifier_dropped
+Destination IP,destination_ip,identifier_dropped
+Dst IP,destination_ip,identifier_dropped
+Destination Port,destination_port,identifier_dropped
+Dst Port,destination_port,identifier_dropped
+Timestamp,timestamp,identifier_dropped
+Flow Duration,flow_duration,group_b_temporal
+Total Fwd Packets,total_fwd_packets,group_a_additive
+Total Backward Packets,total_bwd_packets,group_a_additive
+Total Length of Fwd Packets,total_fwd_bytes,group_a_additive
+Total Length of Bwd Packets,total_bwd_bytes,group_a_additive
+Fwd Packet Length Max,fwd_pkt_len_max,group_c_intrinsic
+Fwd Packet Length Min,fwd_pkt_len_min,group_c_intrinsic
+Fwd Packet Length Mean,fwd_pkt_len_mean,group_c_intrinsic
+Fwd Packet Length Std,fwd_pkt_len_std,group_c_intrinsic
+Bwd Packet Length Max,bwd_pkt_len_max,group_c_intrinsic
+Bwd Packet Length Min,bwd_pkt_len_min,group_c_intrinsic
+Bwd Packet Length Mean,bwd_pkt_len_mean,group_c_intrinsic
+Bwd Packet Length Std,bwd_pkt_len_std,group_c_intrinsic
+Flow Bytes/s,flow_bytes_per_s,group_c_intrinsic
+Flow Packets/s,flow_packets_per_s,group_c_intrinsic
+Flow IAT Mean,flow_iat_mean,group_b_temporal
+Flow IAT Std,flow_iat_std,group_b_temporal
+Flow IAT Max,flow_iat_max,group_b_temporal
+Flow IAT Min,flow_iat_min,group_b_temporal
+Fwd IAT Total,fwd_iat_total,group_b_temporal
+Fwd IAT Mean,fwd_iat_mean,group_b_temporal
+Fwd IAT Std,fwd_iat_std,group_b_temporal
+Fwd IAT Max,fwd_iat_max,group_b_temporal
+Fwd IAT Min,fwd_iat_min,group_b_temporal
+Bwd IAT Total,bwd_iat_total,group_b_temporal
+Bwd IAT Mean,bwd_iat_mean,group_b_temporal
+Bwd IAT Std,bwd_iat_std,group_b_temporal
+Bwd IAT Max,bwd_iat_max,group_b_temporal
+Bwd IAT Min,bwd_iat_min,group_b_temporal
+Fwd PSH Flags,fwd_psh_flags,metadata_or_other
+Bwd PSH Flags,bwd_psh_flags,metadata_or_other
+Fwd URG Flags,fwd_urg_flags,metadata_or_other
+Bwd URG Flags,bwd_urg_flags,metadata_or_other
+Fwd Header Length,fwd_header_len,group_a_additive
+Bwd Header Length,bwd_header_len,group_a_additive
+Fwd Packets/s,fwd_packets_per_s,group_c_intrinsic
+Bwd Packets/s,bwd_packets_per_s,group_c_intrinsic
+Min Packet Length,pkt_len_min,group_c_intrinsic
+Max Packet Length,pkt_len_max,group_c_intrinsic
+Packet Length Mean,pkt_len_mean,group_c_intrinsic
+Packet Length Std,pkt_len_std,group_c_intrinsic
+Packet Length Variance,pkt_len_var,group_c_intrinsic
+FIN Flag Count,fin_flag_count,group_c_intrinsic
+SYN Flag Count,syn_flag_count,group_c_intrinsic
+RST Flag Count,rst_flag_count,group_c_intrinsic
+PSH Flag Count,psh_flag_count,group_c_intrinsic
+ACK Flag Count,ack_flag_count,group_c_intrinsic
+URG Flag Count,urg_flag_count,group_c_intrinsic
+CWE Flag Count,cwe_flag_count,group_c_intrinsic
+ECE Flag Count,ece_flag_count,group_c_intrinsic
+Down/Up Ratio,down_up_ratio,group_c_intrinsic
+Average Packet Size,avg_packet_size,group_c_intrinsic
+Avg Fwd Segment Size,avg_fwd_segment_size,group_c_intrinsic
+Avg Bwd Segment Size,avg_bwd_segment_size,group_c_intrinsic
+Fwd Avg Bytes/Bulk,fwd_avg_bytes_bulk,metadata_or_other
+Fwd Avg Packets/Bulk,fwd_avg_packets_bulk,metadata_or_other
+Fwd Avg Bulk Rate,fwd_avg_bulk_rate,metadata_or_other
+Bwd Avg Bytes/Bulk,bwd_avg_bytes_bulk,metadata_or_other
+Bwd Avg Packets/Bulk,bwd_avg_packets_bulk,metadata_or_other
+Bwd Avg Bulk Rate,bwd_avg_bulk_rate,metadata_or_other
+Subflow Fwd Packets,subflow_fwd_pkts,group_a_additive
+Subflow Fwd Bytes,subflow_fwd_bytes,group_a_additive
+Subflow Bwd Packets,subflow_bwd_pkts,group_a_additive
+Subflow Bwd Bytes,subflow_bwd_bytes,group_a_additive
+Init_Win_bytes_forward,init_win_bytes_fwd,group_c_intrinsic
+Init_Win_bytes_backward,init_win_bytes_bwd,group_c_intrinsic
+act_data_pkt_fwd,act_data_pkt_fwd,group_a_additive
+min_seg_size_forward,min_seg_size_fwd,group_c_intrinsic
+Active Mean,active_mean,group_b_temporal
+Active Std,active_std,group_b_temporal
+Active Max,active_max,group_b_temporal
+Active Min,active_min,group_b_temporal
+Idle Mean,idle_mean,group_b_temporal
+Idle Std,idle_std,group_b_temporal
+Idle Max,idle_max,group_b_temporal
+Idle Min,idle_min,group_b_temporal
+Label,label,target_label
+Fwd Pkt Len Max,fwd_pkt_len_max,group_c_intrinsic
+Fwd Pkt Len Min,fwd_pkt_len_min,group_c_intrinsic
+Fwd Pkt Len Mean,fwd_pkt_len_mean,group_c_intrinsic
+Fwd Pkt Len Std,fwd_pkt_len_std,group_c_intrinsic
+Bwd Pkt Len Max,bwd_pkt_len_max,group_c_intrinsic
+Bwd Pkt Len Min,bwd_pkt_len_min,group_c_intrinsic
+Bwd Pkt Len Mean,bwd_pkt_len_mean,group_c_intrinsic
+Bwd Pkt Len Std,bwd_pkt_len_std,group_c_intrinsic
+Fwd IAT Tot,fwd_iat_total,group_b_temporal
+Bwd IAT Tot,bwd_iat_total,group_b_temporal
+Fwd Header Len,fwd_header_len,group_a_additive
+Bwd Header Len,bwd_header_len,group_a_additive
+Pkt Len Min,pkt_len_min,group_c_intrinsic
+Pkt Len Max,pkt_len_max,group_c_intrinsic
+Pkt Len Mean,pkt_len_mean,group_c_intrinsic
+Pkt Len Std,pkt_len_std,group_c_intrinsic
+Pkt Len Var,pkt_len_var,group_c_intrinsic
+Pkt Size Avg,avg_packet_size,group_c_intrinsic

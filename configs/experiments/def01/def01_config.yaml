@@ -1,0 +1,17 @@
+experiment_id: DEF01_MULTI_DAY_CROSS_DATASET
+seeds: [101, 202, 303, 404, 505]
+sampling_rates: [0.20, 0.05, 0.01]
+n_mc_samples: 30
+cost_matrix:
+  cost_fn: 10.0
+  cost_fp: 1.0
+  cost_inv: 0.15
+max_train_per_day: 60000
+max_cal_per_day: 10000
+max_test_eval: 5000
+split_strategy: chronological
+protocols:
+  - within_day
+  - train_day_a_test_day_b
+  - multi_day_leave_one_out
+  - cross_dataset_2017_2018

@@ -198,3 +198,122 @@ def compute_selective_metrics(
         "investigated_count": int(n_investigate),
         "total_samples": int(n_total),
     }
+
+
+def compute_adaptive_ece(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    n_bins: int = 15,
+) -> float:
+    """
+    Computes Adaptive (equal-mass / quantile-binned) Expected Calibration Error.
+    Avoids equal-width bin collapse under severe class imbalance.
+    """
+    y_t = np.asarray(y_true, dtype=np.int32).ravel()
+    y_p = np.clip(np.asarray(y_prob, dtype=np.float64).ravel(), 0.0, 1.0)
+    n_total = len(y_t)
+    if n_total == 0:
+        return 0.0
+
+    order = np.argsort(y_p, kind="mergesort")
+    y_t_sorted = y_t[order]
+    y_p_sorted = y_p[order]
+
+    bins = np.array_split(np.arange(n_total), min(n_bins, n_total))
+    aece = 0.0
+    for idx in bins:
+        if len(idx) == 0:
+            continue
+        bin_acc = float(np.mean(y_t_sorted[idx]))
+        bin_conf = float(np.mean(y_p_sorted[idx]))
+        aece += (len(idx) / n_total) * abs(bin_acc - bin_conf)
+    return float(aece)
+
+
+def compute_log_loss(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    eps: float = 1e-15,
+) -> float:
+    """Computes binary cross-entropy (log loss) with safe probability clipping."""
+    y_t = np.asarray(y_true, dtype=np.float64).ravel()
+    y_p = np.clip(np.asarray(y_prob, dtype=np.float64).ravel(), eps, 1.0 - eps)
+    return float(-np.mean(y_t * np.log(y_p) + (1.0 - y_t) * np.log(1.0 - y_p)))
+
+
+def compute_class_conditional_calibration(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    n_bins: int = 10,
+) -> Dict[str, float]:
+    """
+    Evaluates calibration separately on negative (benign, y=0) and positive (attack, y=1) subsets,
+    reporting class-wise mean confidence, class-wise calibration error, and overall prevalence.
+    """
+    y_t = np.asarray(y_true, dtype=np.int32).ravel()
+    y_p = np.clip(np.asarray(y_prob, dtype=np.float64).ravel(), 0.0, 1.0)
+
+    neg_mask = y_t == 0
+    pos_mask = y_t == 1
+
+    neg_mean_prob = float(np.mean(y_p[neg_mask])) if np.any(neg_mask) else float("nan")
+    pos_mean_prob = float(np.mean(y_p[pos_mask])) if np.any(pos_mask) else float("nan")
+    # For y=0, ideal P(Attack|X) -> 0; for y=1, ideal P(Attack|X) -> 1
+    neg_mae = neg_mean_prob if np.any(neg_mask) else float("nan")
+    pos_mae = float(1.0 - pos_mean_prob) if np.any(pos_mask) else float("nan")
+
+    # Class-wise ECE: for class c, compare E[1{y=c} | bin] vs mean confidence in class c
+    # Using equal-width ECE on benign (target=0) and attack (target=1) predictions separately
+    ece_neg = compute_expected_calibration_error(y_t[neg_mask], y_p[neg_mask], n_bins=n_bins) if np.any(neg_mask) else float("nan")
+    ece_pos = compute_expected_calibration_error(y_t[pos_mask], y_p[pos_mask], n_bins=n_bins) if np.any(pos_mask) else float("nan")
+
+    return {
+        "attack_prevalence": float(np.mean(y_t)) if len(y_t) > 0 else float("nan"),
+        "mean_predicted_prob": float(np.mean(y_p)) if len(y_p) > 0 else float("nan"),
+        "benign_mean_attack_prob": neg_mean_prob,
+        "attack_mean_attack_prob": pos_mean_prob,
+        "benign_prob_error": neg_mae,
+        "attack_prob_error": pos_mae,
+        "class_conditional_ece_benign": ece_neg,
+        "class_conditional_ece_attack": ece_pos,
+    }
+
+
+def compute_reliability_diagram_data(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    n_bins: int = 10,
+) -> List[Dict[str, float]]:
+    """Returns per-bin reliability statistics (bin_low, bin_high, bin_count, bin_acc, bin_conf, gap)."""
+    y_t = np.asarray(y_true, dtype=np.int32).ravel()
+    y_p = np.clip(np.asarray(y_prob, dtype=np.float64).ravel(), 0.0, 1.0)
+    boundaries = np.linspace(0.0, 1.0, n_bins + 1)
+    rows: List[Dict[str, float]] = []
+    for i in range(n_bins):
+        low, high = float(boundaries[i]), float(boundaries[i + 1])
+        mask = (y_p >= low) & (y_p <= high) if i == n_bins - 1 else (y_p >= low) & (y_p < high)
+        count = int(np.sum(mask))
+        if count > 0:
+            acc = float(np.mean(y_t[mask]))
+            conf = float(np.mean(y_p[mask]))
+            rows.append({
+                "bin_idx": i,
+                "bin_low": low,
+                "bin_high": high,
+                "bin_count": count,
+                "bin_acc": acc,
+                "bin_conf": conf,
+                "gap": abs(acc - conf),
+            })
+        else:
+            rows.append({
+                "bin_idx": i,
+                "bin_low": low,
+                "bin_high": high,
+                "bin_count": 0,
+                "bin_acc": float("nan"),
+                "bin_conf": (low + high) / 2.0,
+                "gap": float("nan"),
+            })
+    return rows
+

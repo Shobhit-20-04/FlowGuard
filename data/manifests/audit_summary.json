@@ -1,0 +1,40 @@
+{
+  "datasets": {
+    "CIC-IDS2017": {
+      "total_files": 0,
+      "csv_count": 0,
+      "pcap_count": 0,
+      "archive_count": 0,
+      "files": {}
+    },
+    "CSE-CIC-IDS2018": {
+      "total_files": 1,
+      "csv_count": 1,
+      "pcap_count": 0,
+      "archive_count": 0,
+      "files": {
+        "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv": {
+          "data_rows": 331100,
+          "embedded_header_rows": 25,
+          "columns": 80,
+          "exact_duplicate_rows": 68,
+          "protocol_distribution": {
+            "0": 7149,
+            "17": 111052,
+            "6": 212899
+          },
+          "timestamp_min": "2018-03-01 01:00:00",
+          "timestamp_max": "2018-03-01 12:59:59",
+          "flow_duration_min": 0.0,
+          "flow_duration_max": 119999992.0,
+          "negative_duration_rows": 0,
+          "phys_impossible_fwd_bytes": 0,
+          "label_distribution": {
+            "Benign": 238037,
+            "Infilteration": 93063
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+# DEF-02 Real PCAP Packet-Level Validation Configuration
+experiment: def02_real_pcap_validation
+status: BLOCKED_MISSING_REAL_PCAP_DATA
+search_paths:
+  - data/raw/CIC-IDS2017/pcap
+  - data/raw/CSE-CIC-IDS2018/pcap
+supported_formats:
+  - libpcap_microsecond_le (0xA1B2C3D4)
+  - libpcap_microsecond_be (0xD4C3B2A1)
+  - libpcap_nanosecond_le (0xA1B23C4D)
+  - libpcap_nanosecond_be (0x4D3CB2A1)
+rejected_formats:
+  - pcapng (0x0A0D0D0A)
+supported_protocols:
+  - Ethernet (LINKTYPE_ETHERNET=1)
+  - 802.1Q VLAN (0x8100)
+  - IPv4 (0x0800, unfragmented)
+  - TCP (6)
+  - UDP (17)
+flow_exporter:
+  active_timeout_us: 120000000.0
+  inactive_timeout_us: 15000000.0
+  direction_semantics: first_observed_packet_5tuple
+  byte_count_semantics: l4_payload_bytes_with_frame_bytes_recorded_separately
+sampling_mechanisms:
+  - name: bernoulli
+    sampling_rate: 0.20
+  - name: bernoulli
+    sampling_rate: 0.05
+  - name: periodic
+    periodic_interval: 10
+  - name: asymmetric
+    forward_rate: 0.20
+    backward_rate: 0.02
+  - name: gilbert_elliott
+    loss_rate: 0.15
+    burst_length: 3.0
+seed: 42

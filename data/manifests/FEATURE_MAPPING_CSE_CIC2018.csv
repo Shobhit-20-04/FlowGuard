@@ -1,0 +1,81 @@
+raw_column_name,canonical_name,feature_group,mapped_via_raw_column_map
+Dst Port,destination_port,identifier_dropped,True
+Protocol,protocol,metadata_or_other,True
+Timestamp,timestamp,identifier_dropped,True
+Flow Duration,flow_duration,group_b_temporal,True
+Tot Fwd Pkts,total_fwd_packets,group_a_additive,True
+Tot Bwd Pkts,total_bwd_packets,group_a_additive,True
+TotLen Fwd Pkts,total_fwd_bytes,group_a_additive,True
+TotLen Bwd Pkts,total_bwd_bytes,group_a_additive,True
+Fwd Pkt Len Max,fwd_pkt_len_max,group_c_intrinsic,True
+Fwd Pkt Len Min,fwd_pkt_len_min,group_c_intrinsic,True
+Fwd Pkt Len Mean,fwd_pkt_len_mean,group_c_intrinsic,True
+Fwd Pkt Len Std,fwd_pkt_len_std,group_c_intrinsic,True
+Bwd Pkt Len Max,bwd_pkt_len_max,group_c_intrinsic,True
+Bwd Pkt Len Min,bwd_pkt_len_min,group_c_intrinsic,True
+Bwd Pkt Len Mean,bwd_pkt_len_mean,group_c_intrinsic,True
+Bwd Pkt Len Std,bwd_pkt_len_std,group_c_intrinsic,True
+Flow Byts/s,flow_bytes_per_s,group_c_intrinsic,True
+Flow Pkts/s,flow_packets_per_s,group_c_intrinsic,True
+Flow IAT Mean,flow_iat_mean,group_b_temporal,True
+Flow IAT Std,flow_iat_std,group_b_temporal,True
+Flow IAT Max,flow_iat_max,group_b_temporal,True
+Flow IAT Min,flow_iat_min,group_b_temporal,True
+Fwd IAT Tot,fwd_iat_total,group_b_temporal,True
+Fwd IAT Mean,fwd_iat_mean,group_b_temporal,True
+Fwd IAT Std,fwd_iat_std,group_b_temporal,True
+Fwd IAT Max,fwd_iat_max,group_b_temporal,True
+Fwd IAT Min,fwd_iat_min,group_b_temporal,True
+Bwd IAT Tot,bwd_iat_total,group_b_temporal,True
+Bwd IAT Mean,bwd_iat_mean,group_b_temporal,True
+Bwd IAT Std,bwd_iat_std,group_b_temporal,True
+Bwd IAT Max,bwd_iat_max,group_b_temporal,True
+Bwd IAT Min,bwd_iat_min,group_b_temporal,True
+Fwd PSH Flags,fwd_psh_flags,metadata_or_other,True
+Bwd PSH Flags,bwd_psh_flags,metadata_or_other,True
+Fwd URG Flags,fwd_urg_flags,metadata_or_other,True
+Bwd URG Flags,bwd_urg_flags,metadata_or_other,True
+Fwd Header Len,fwd_header_len,group_a_additive,True
+Bwd Header Len,bwd_header_len,group_a_additive,True
+Fwd Pkts/s,fwd_packets_per_s,group_c_intrinsic,True
+Bwd Pkts/s,bwd_packets_per_s,group_c_intrinsic,True
+Pkt Len Min,pkt_len_min,group_c_intrinsic,True
+Pkt Len Max,pkt_len_max,group_c_intrinsic,True
+Pkt Len Mean,pkt_len_mean,group_c_intrinsic,True
+Pkt Len Std,pkt_len_std,group_c_intrinsic,True
+Pkt Len Var,pkt_len_var,group_c_intrinsic,True
+FIN Flag Cnt,fin_flag_count,group_c_intrinsic,True
+SYN Flag Cnt,syn_flag_count,group_c_intrinsic,True
+RST Flag Cnt,rst_flag_count,group_c_intrinsic,True
+PSH Flag Cnt,psh_flag_count,group_c_intrinsic,True
+ACK Flag Cnt,ack_flag_count,group_c_intrinsic,True
+URG Flag Cnt,urg_flag_count,group_c_intrinsic,True
+CWE Flag Count,cwe_flag_count,group_c_intrinsic,True
+ECE Flag Cnt,ece_flag_count,group_c_intrinsic,True
+Down/Up Ratio,down_up_ratio,group_c_intrinsic,True
+Pkt Size Avg,avg_packet_size,group_c_intrinsic,True
+Fwd Seg Size Avg,avg_fwd_segment_size,group_c_intrinsic,True
+Bwd Seg Size Avg,avg_bwd_segment_size,group_c_intrinsic,True
+Fwd Byts/b Avg,fwd_avg_bytes_bulk,metadata_or_other,True
+Fwd Pkts/b Avg,fwd_avg_packets_bulk,metadata_or_other,True
+Fwd Blk Rate Avg,fwd_avg_bulk_rate,metadata_or_other,True
+Bwd Byts/b Avg,bwd_avg_bytes_bulk,metadata_or_other,True
+Bwd Pkts/b Avg,bwd_avg_packets_bulk,metadata_or_other,True
+Bwd Blk Rate Avg,bwd_avg_bulk_rate,metadata_or_other,True
+Subflow Fwd Pkts,subflow_fwd_pkts,group_a_additive,True
+Subflow Fwd Byts,subflow_fwd_bytes,group_a_additive,True
+Subflow Bwd Pkts,subflow_bwd_pkts,group_a_additive,True
+Subflow Bwd Byts,subflow_bwd_bytes,group_a_additive,True
+Init Fwd Win Byts,init_win_bytes_fwd,group_c_intrinsic,True
+Init Bwd Win Byts,init_win_bytes_bwd,group_c_intrinsic,True
+Fwd Act Data Pkts,act_data_pkt_fwd,group_a_additive,True
+Fwd Seg Size Min,min_seg_size_fwd,group_c_intrinsic,True
+Active Mean,active_mean,group_b_temporal,True
+Active Std,active_std,group_b_temporal,True
+Active Max,active_max,group_b_temporal,True
+Active Min,active_min,group_b_temporal,True
+Idle Mean,idle_mean,group_b_temporal,True
+Idle Std,idle_std,group_b_temporal,True
+Idle Max,idle_max,group_b_temporal,True
+Idle Min,idle_min,group_b_temporal,True
+Label,label,target_label,True

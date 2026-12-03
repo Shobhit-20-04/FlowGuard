@@ -113,7 +113,11 @@ class FlowDataPreprocessor:
         df.replace([np.inf, -np.inf], np.nan, inplace=True)
 
         # Enforce non-negativity for physical flow features (counts, bytes, durations, IATs)
-        strictly_non_negative = set(GROUP_A_FEATURES + GROUP_B_FEATURES + GROUP_C_FEATURES)
+        # Preserve -1 sentinel on TCP initial window sizes (absent TCP window)
+        strictly_non_negative = set(GROUP_A_FEATURES + GROUP_B_FEATURES + GROUP_C_FEATURES) - {
+            "init_win_bytes_fwd",
+            "init_win_bytes_bwd",
+        }
         for col in df.select_dtypes(include=[np.number]).columns:
             if col in strictly_non_negative:
                 df[col] = df[col].clip(lower=0.0)
@@ -138,6 +142,9 @@ class FlowDataPreprocessor:
         if self.target_col in numeric_df.columns:
             numeric_df = numeric_df.drop(columns=[self.target_col])
 
+        if numeric_df.shape[1] == 0:
+            raise ValueError("FlowDataPreprocessor.fit() received 0 numeric feature columns!")
+
         # Compute medians for imputation
         self.median_values_ = numeric_df.median().to_dict()
 
@@ -157,6 +164,8 @@ class FlowDataPreprocessor:
             self.upper_clipping_bounds_ = {}
 
         self.feature_columns_ = active_numeric.columns.tolist()
+        if len(self.feature_columns_) == 0:
+            logger.warning("All numeric feature columns were pruned due to zero variance.")
         self.is_fitted = True
         logger.info(
             f"Fitted preprocessor: {len(self.feature_columns_)} active features, "
