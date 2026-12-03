@@ -17,7 +17,10 @@ docs/internal/
 docs/architecture/
 docs/mathematics/
 docs/methodology/
-docs/research/
+docs/research/*
+!docs/research/audits/
+!docs/research/DEF04_CORRECTION_REPORT.md
+!docs/research/DEF05_FORWARD_BYTE_CALIBRATION_REPORT.md
 
 # Large Datasets & Processed Flows
 data/raw/*/incoming/*
