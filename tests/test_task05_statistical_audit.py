@@ -56,7 +56,12 @@ def test_dynamic_evidence_index_retains_blocked_and_historical_statuses():
     rows = build_dynamic_evidence_index("testsha")
     by_id = {r["experiment_id"]: r for r in rows}
     assert by_id["PHYSICAL_PCAP_VALIDATION"]["status"] == "BLOCKED"
-    assert by_id["CIC_IDS_2017_BENCHMARK"]["status"] == "BLOCKED"
+    from flowguard.data.real_datasets import RealDatasetPipeline
+    cic2017_avail = RealDatasetPipeline().verify_dataset_availability("cic-ids-2017")["available"]
+    if cic2017_avail:
+        assert by_id["CIC_IDS_2017_BENCHMARK"]["status"] in {"PENDING_EXECUTION", "VERIFIED"}
+    else:
+        assert by_id["CIC_IDS_2017_BENCHMARK"]["status"] == "BLOCKED"
     assert by_id["REAL_2018_BENCHMARK"]["status"] == "HISTORICAL_PRE_DEF04_05"
     assert by_id["DEF04_MULTISEED_PACKET_RECONSTRUCTION"]["status"] == "VERIFIED"
     assert by_id["DEF05_MULTISEED_BYTE_CALIBRATION"]["status"] == "VERIFIED"
