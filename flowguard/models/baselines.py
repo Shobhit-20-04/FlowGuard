@@ -75,7 +75,7 @@ class ImputationBaseline:
             if "init_win" in col_l or "win_bytes" in col_l:
                 continue
 
-            if "packet" in col_l and ("total" in col_l or "subflow" in col_l):
+            if ("packet" in col_l or "pkts" in col_l) and ("total" in col_l or "subflow" in col_l):
                 df_imputed[col] = df_imputed[col].values * scale
             elif "byte" in col_l or "header_len" in col_l:
                 df_imputed[col] = df_imputed[col].values * scale

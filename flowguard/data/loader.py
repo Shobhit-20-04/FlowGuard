@@ -47,9 +47,12 @@ class FlowDataLoader:
         self.include_quarantined_in_train = bool(include_quarantined_in_train)
         self.preprocessor = FlowDataPreprocessor()
 
-        # Quarantined records tracking for chronological splitting
+        # Quarantined records tracking & split provenance metadata
         self.quarantined_records_: pd.DataFrame = pd.DataFrame()
         self.quarantined_count_: int = 0
+        self.split_strategy_used_: str = split_strategy
+        self.timestamp_boundaries_: Dict[str, Optional[str]] = {}
+        self.split_manifest_: Dict[str, object] = {}
 
     def process_and_partition(
         self,
@@ -80,8 +83,10 @@ class FlowDataLoader:
                     break
 
             if ts_col:
-                # Convert timestamps safely with datetime parsing
-                ts_series = pd.to_datetime(df_sorted[ts_col], errors="coerce")
+                # Parse timestamps safely; CICFlowMeter CSVs commonly use DD/MM/YYYY
+                sample_str = df_sorted[ts_col].dropna().astype(str).head(20)
+                use_dayfirst = bool(sample_str.str.contains(r"^\d{2}/\d{2}/\d{4}", regex=True).any())
+                ts_series = pd.to_datetime(df_sorted[ts_col], errors="coerce", dayfirst=use_dayfirst)
                 df_sorted["_parsed_ts"] = ts_series
 
                 valid_mask = df_sorted["_parsed_ts"].notna()
@@ -90,6 +95,9 @@ class FlowDataLoader:
 
                 if len(df_valid) == 0:
                     logger.warning("All timestamps are invalid or unparseable. Falling back to sequential row splitting.")
+                    self.split_strategy_used_ = "sequential_fallback"
+                    self.quarantined_records_ = df_invalid
+                    self.quarantined_count_ = len(df_invalid)
                     n_train = int(n_total * self.train_ratio)
                     n_calib = int(n_total * self.calibration_ratio)
                     df_train = df_sorted.iloc[:n_train].copy()
@@ -102,6 +110,7 @@ class FlowDataLoader:
                     unique_ts = df_valid["_parsed_ts"].unique()
 
                     if len(unique_ts) >= 3:
+                        self.split_strategy_used_ = "chronological_timestamp"
                         # Deterministic timestamp group-boundary policy:
                         # Ensures T_train < T_calib < T_test strictly, preventing timestamp leakage.
                         n_train_target = max(1, int(n_valid * self.train_ratio))
@@ -159,6 +168,7 @@ class FlowDataLoader:
                             f"Chronological split: Only {len(unique_ts)} unique timestamps found. "
                             f"Falling back to sequential row splitting across valid records."
                         )
+                        self.split_strategy_used_ = "sequential_fallback"
                         self.quarantined_records_ = df_invalid
                         self.quarantined_count_ = len(df_invalid)
                         n_train = max(1, int(n_valid * self.train_ratio))
@@ -170,6 +180,14 @@ class FlowDataLoader:
                         df_calib = df_valid.iloc[n_train:n_train + n_calib].copy()
                         df_test = df_valid.iloc[n_train + n_calib:].copy()
 
+                self.timestamp_boundaries_ = {
+                    "train_min": str(df_train["_parsed_ts"].min()) if "_parsed_ts" in df_train.columns and df_train["_parsed_ts"].notna().any() else None,
+                    "train_max": str(df_train["_parsed_ts"].max()) if "_parsed_ts" in df_train.columns and df_train["_parsed_ts"].notna().any() else None,
+                    "calib_min": str(df_calib["_parsed_ts"].min()) if "_parsed_ts" in df_calib.columns and df_calib["_parsed_ts"].notna().any() else None,
+                    "calib_max": str(df_calib["_parsed_ts"].max()) if "_parsed_ts" in df_calib.columns and df_calib["_parsed_ts"].notna().any() else None,
+                    "test_min": str(df_test["_parsed_ts"].min()) if "_parsed_ts" in df_test.columns and df_test["_parsed_ts"].notna().any() else None,
+                    "test_max": str(df_test["_parsed_ts"].max()) if "_parsed_ts" in df_test.columns and df_test["_parsed_ts"].notna().any() else None,
+                }
                 df_sorted = df_sorted.drop(columns=["_parsed_ts"], errors="ignore")
                 df_train = df_train.drop(columns=["_parsed_ts"], errors="ignore")
                 df_calib = df_calib.drop(columns=["_parsed_ts"], errors="ignore")
@@ -179,6 +197,8 @@ class FlowDataLoader:
                     "Chronological split requested, but no timestamp column ('timestamp', 'time', 'date') found. "
                     "Proceeding with sequential row partitioning."
                 )
+                self.split_strategy_used_ = "sequential_fallback"
+                self.timestamp_boundaries_ = {}
                 n_train = int(n_total * self.train_ratio)
                 n_calib = int(n_total * self.calibration_ratio)
 
@@ -186,6 +206,8 @@ class FlowDataLoader:
                 df_calib = df_sorted.iloc[n_train:n_train + n_calib].copy()
                 df_test = df_sorted.iloc[n_train + n_calib:].copy()
         else:
+            self.split_strategy_used_ = "stratified"
+            self.timestamp_boundaries_ = {}
             # Step 1: Initial split to isolate held-out Test set via stratified sampling
             test_fraction = self.test_ratio
             df_train_calib, df_test = train_test_split(
@@ -212,6 +234,27 @@ class FlowDataLoader:
         X_train, y_train = self.preprocessor.transform(df_train, label_mode=label_mode)
         X_calib, y_calib = self.preprocessor.transform(df_calib, label_mode=label_mode)
         X_test, y_test = self.preprocessor.transform(df_test, label_mode=label_mode)
+
+        self.split_manifest_ = {
+            "split_strategy_requested": self.split_strategy,
+            "split_strategy_used": self.split_strategy_used_,
+            "random_seed": int(self.random_seed),
+            "feature_count": int(X_train.shape[1]),
+            "row_counts": {"train": len(X_train), "calibration": len(X_calib), "test": len(X_test)},
+            "quarantined_count": int(self.quarantined_count_),
+            "label_distribution": {
+                "train": y_train.value_counts().to_dict() if y_train is not None else {},
+                "calibration": y_calib.value_counts().to_dict() if y_calib is not None else {},
+                "test": y_test.value_counts().to_dict() if y_test is not None else {},
+            },
+            "timestamp_boundaries": self.timestamp_boundaries_,
+            "preprocessing_config": {
+                "clip_outliers": self.preprocessor.clip_outliers,
+                "outlier_quantile": self.preprocessor.outlier_quantile,
+                "remove_zero_variance": self.preprocessor.remove_zero_variance,
+                "drop_identifiers": self.preprocessor.drop_identifiers,
+            },
+        }
 
         logger.info(
             f"Partitioned data: Train={len(X_train)} ({len(X_train)/len(df)*100:.1f}%), "
@@ -265,6 +308,11 @@ class FlowDataLoader:
         meta_path = os.path.join(self.processed_dir, "preprocessor_meta.json")
         with open(meta_path, "w", encoding="utf-8") as f:
             json.dump(meta, f, indent=2)
+
+        if self.split_manifest_:
+            manifest_path = os.path.join(self.processed_dir, "split_manifest.json")
+            with open(manifest_path, "w", encoding="utf-8") as f:
+                json.dump(self.split_manifest_, f, indent=2, default=str)
 
         logger.info(f"Saved processed Parquet datasets to {self.processed_dir}")
 

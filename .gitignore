@@ -20,11 +20,18 @@ docs/methodology/
 docs/research/
 
 # Large Datasets & Processed Flows
-data/raw/
+data/raw/*/incoming/*
+data/raw/*/flow_csv/*
+data/raw/*/pcap/*
+data/raw/*/metadata/*
+!data/raw/*/*/.gitkeep
 data/processed/
+data/processed_*/
 *.parquet
 *.pcap
 *.pcapng
+*.csv.gz
+*.zip
 
 # Experiment Artifacts, Runtimes & Model Checkpoints
 artifacts/
@@ -35,6 +42,7 @@ experiments/figures/
 experiments/results_corrected/
 experiments/figures_corrected/
 experiments/results_journal/
+experiments/results_real_2018/
 experiments/journal/figures/
 scratch/
 *.joblib

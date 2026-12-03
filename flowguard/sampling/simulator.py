@@ -68,7 +68,7 @@ class PacketSamplingSimulator:
         if p >= 1.0:
             return X.copy()
 
-        df = X.copy()
+        df = X.astype(np.float64)
 
         # Identify forward and backward packet count columns
         fwd_col = "total_fwd_packets" if "total_fwd_packets" in df.columns else None
@@ -144,6 +144,7 @@ class PacketSamplingSimulator:
                 total_k_tmp = (df[fwd_col].values + df[bwd_col].values) if (fwd_col and bwd_col) else np.ones(n_rows)
                 n_orig_tmp = fwd_orig + bwd_orig
                 multi_tmp = total_k_tmp > 1
+                df[col] = df[col].astype(np.float64)
                 df.loc[~multi_tmp, col] = 0.0
                 if multi_tmp.any():
                     dur_scale_tmp = (total_k_tmp[multi_tmp] - 1.0) / np.maximum(1.0, n_orig_tmp[multi_tmp] - 1.0)
@@ -246,7 +247,7 @@ class PacketSamplingSimulator:
         if M == 1:
             return X.copy()
 
-        df = X.copy()
+        df = X.astype(np.float64)
         fwd_col = "total_fwd_packets" if "total_fwd_packets" in df.columns else None
         bwd_col = "total_bwd_packets" if "total_bwd_packets" in df.columns else None
 
@@ -346,7 +347,7 @@ class PacketSamplingSimulator:
         p_bg = params["p_BG"]
         pi_b = params["pi_Bad"]
 
-        df = X.copy()
+        df = X.astype(np.float64)
         fwd_col = "total_fwd_packets" if "total_fwd_packets" in df.columns else None
         bwd_col = "total_bwd_packets" if "total_bwd_packets" in df.columns else None
 
@@ -426,7 +427,7 @@ class PacketSamplingSimulator:
         """
         Simulates asymmetric directional packet sampling (disparate rates on ingress vs egress).
         """
-        df = X.copy()
+        df = X.astype(np.float64)
         p_fwd = validate_sampling_rate(forward_rate, name="forward_rate")
         p_bwd = validate_sampling_rate(backward_rate, name="backward_rate")
 

@@ -14,16 +14,24 @@ Conditioned on observing $k \ge 1$ packets, the unobserved packet deficit $U = N
 - **Boundary Condition ($p = 1.0$):**
   $$\text{Var}(U \mid k, 1.0) = 0 \implies P(U = 0) = 1.0$$
 
-## 2. Sparse-Flow Directional Mixture ($k_{\text{bwd}} = 0$)
+## 2. Sparse-Flow Directional & Forward Mixture ($k_{\text{tot}} \le 2$)
 
 When zero backward packets are observed ($k_{\text{bwd}} = 0$), the flow may be either a genuinely unidirectional flow ($H_0: N_{\text{bwd}} = 0$, which includes both benign one-way UDP/DNS traffic and malicious scans) or a decimated two-way session ($H_1: N_{\text{bwd}} \ge 1$). Under empirical prior $\pi_p = P(H_0)$:
-$$P(N = n \mid k = 0, H_1, p) = \frac{P(N = n \mid H_1) (1 - p)^n}{\sum_{m \ge 1} P(N = m \mid H_1) (1 - p)^m}$$
+$$P(N_{\text{bwd}} = n \mid k_{\text{bwd}} = 0, H_1, p) = \frac{P(N_{\text{bwd}} = n \mid H_1) (1 - p)^n}{\sum_{m \ge 1} P(N_{\text{bwd}} = m \mid H_1) (1 - p)^m}$$
 
-## 3. Compound Gamma Flow Volume Reconstruction
+For sparse forward counts $k_{\text{fwd}} \in \{0, 1, 2\}$ under `prior != "uniform"`, SDUM conditions on the finite-support empirical training distribution $P(N_{\text{fwd}} = n)$ using the exact Binomial likelihood:
+$$P(N_{\text{fwd}} = n \mid k_{\text{fwd}} = k, p) = \frac{P(N_{\text{fwd}} = n) \binom{n}{k} p^k (1 - p)^{n - k} \mathbb{I}(n \ge \max(1, k))}{\sum_{m \ge \max(1, k)} P(N_{\text{fwd}} = m) \binom{m}{k} p^k (1 - p)^{m - k}}$$
 
-Assuming packet payload lengths follow $L_i \sim \text{Gamma}(\alpha, \beta)$, the unobserved byte volume compounds over $U$:
-$$\Delta V \mid U \sim \text{Gamma}(U \cdot \alpha, \beta), \quad V_{\text{rec}} = V_{\text{obs}} + \Delta V$$
-*Strict Scoping:* Applied strictly to additive byte-volume features (`total_fwd_bytes`, `total_bwd_bytes`, `subflow_fwd_bytes`, `subflow_bwd_bytes`). Non-additive header/negotiation fields (TCP initial window sizes `init_win_bytes_fwd/bwd`) are explicitly excluded from scaling.
+## 3. Conditional Hurdle + Empirical Packet-Payload Volume Reconstruction (DEF-05)
+
+CICFlowMeter `total_fwd_bytes` / `total_bwd_bytes` represent L4 payload bytes ($\ge 0.0$), including zero-payload control flows (`total_fwd_bytes == 0.0`). In default `byte_reconstruction_mode="conditional_hurdle"`, SDUM fits `(protocol, pkt_bin)` cells strictly on training data storing $(\pi_0(c), \hat{F}_{\ell \mid c})$ where $\pi_0(c) = P_{\text{train}}(B = 0 \mid c)$ and $\hat{F}_{\ell \mid c}$ is the empirical distribution of positive payload-per-packet $\ell = B / N$:
+- If $k > 0$ and $\tilde{B} > 0$: $\hat{B}^{(s)} = \hat{n}^{(s)} \cdot (\tilde{B} / k)$.
+- If $k > 0$ and $\tilde{B} = 0$: $\hat{B}^{(s)} = 0.0$.
+- If $k = 0$ and $\hat{n}^{(s)} > 0$: draws $Z_0^{(s)} \sim \text{Bernoulli}(\pi_0(c))$; sets $\hat{B}^{(s)} = 0.0$ if $Z_0^{(s)} = 1$, else $\hat{n}^{(s)} \cdot \ell^{(s)}$ with $\ell^{(s)} \sim \hat{F}_{\ell \mid c}$.
+
+*Legacy Mode:* `byte_reconstruction_mode="legacy_compound_gamma"` preserves the earlier $\Delta V \mid U \sim \text{Gamma}(U \cdot \alpha, \beta)$ formulation for reproducible baseline comparison. Non-additive fields (`init_win_bytes_fwd/bwd`) are excluded from scaling.
+
+*Finite-Support Limitation:* Empirical Bayes packet-count posteriors at $k \in \{0, 1, 2\}$ are bounded above by $\max \mathcal{S}_{\text{train}}$.
 
 ## 4. Semiparametric Latent Gaussian Copula
 
@@ -41,9 +49,9 @@ $$\text{Var}(\tau_{\text{orig}}) = \max\left(\epsilon, p \cdot \text{Var}(\tau_{
 For each sampled flow $\tilde{X}$, SDUM generates $M$ Monte Carlo posterior draws $\{X^{(1)}, \dots, X^{(M)}\}$. Evaluating them through a **fixed** trained classifier $f_\theta$ yields risk scores $\{R^{(1)}, \dots, R^{(M)}\}$:
 - **Mean Risk:** $\bar{R} = \frac{1}{M} \sum_{s=1}^M R^{(s)}$
 - **Input-Reconstruction Risk Variance:** $\sigma_R^2 = \text{Var}(R^{(s)})$ (quantifies sampling-induced feature uncertainty propagated through $f_\theta$, distinct from model parameter/epistemic uncertainty)
-- **Central Credible Interval ($\alpha = 0.90$):** $[R_{q_{0.05}}, R_{q_{0.95}}]$
+- **Empirical Monte Carlo Prediction Interval ($\alpha = 0.90$):** $[R_{q_{0.05}}, R_{q_{0.95}}]$ (empirical quantiles over the $M$ reconstructed-input draws, not Bayesian parameter credible intervals)
 
-## 7. SAFE-3WD Cost-Sensitive Selective Decisions
+## 7. SAFE-3WD Cost-Sensitive Selective Heuristic
 
 Flows are partitioned into three mutually disjoint operational actions:
 1. **Accept Benign ($\Omega_A$):** $R_{q_{0.95}} < \tau_{\text{safe}} \;\land\; \sigma_R^2 \le \sigma_{\max}^2$

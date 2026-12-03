@@ -1,0 +1,2 @@
+dataset_name,file_name,total_data_rows,embedded_header_rows,exact_duplicate_rows,duplicate_rate_pct
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,331100,25,68,0.0205

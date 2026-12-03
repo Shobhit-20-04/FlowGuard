@@ -1,0 +1,20 @@
+# FlowGuard Physical PCAP Sampling & Flow Exporter Configuration (v1.0.0)
+version: "1.0.0"
+random_seed: 42
+
+exporter:
+  name: "flowguard.sampling.pcap_sampler.export_bidirectional_flows"
+  active_timeout_us: 120000000.0    # 120 seconds (CICFlowMeter standard)
+  inactive_timeout_us: 15000000.0   # 15 seconds
+
+sampling_mechanisms:
+  - name: "bernoulli"
+    rates: [0.50, 0.20, 0.10, 0.05, 0.02, 0.01]
+  - name: "periodic"
+    intervals: [10, 20, 50]
+  - name: "asymmetric"
+    forward_rate: 0.10
+    backward_rate: 0.01
+  - name: "gilbert_elliott"
+    loss_rate: 0.15
+    burst_length: 5.0

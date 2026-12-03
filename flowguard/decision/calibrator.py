@@ -161,6 +161,15 @@ class CostSensitiveThresholdCalibrator:
         """
         y_cal = np.asarray(y_calibration).ravel()
         n_samples = len(y_cal)
+        if n_samples == 0:
+            raise ValueError("Cannot fit CostSensitiveThresholdCalibrator on an empty calibration set.")
+        if n_samples != len(calibration_risk_profile.risk_min):
+            raise ValueError(
+                f"Calibration length mismatch: y_calibration ({n_samples}) != "
+                f"calibration_risk_profile ({len(calibration_risk_profile.risk_min)})."
+            )
+        if not set(np.unique(y_cal)).issubset({0, 1}):
+            raise ValueError(f"y_calibration must be binary {{0, 1}}, got unique values {np.unique(y_cal).tolist()}.")
 
         r_min = calibration_risk_profile.risk_min
         r_max = calibration_risk_profile.risk_max

@@ -1,0 +1,81 @@
+dataset_name,file_name,column_name,raw_dtype,feature_category,in_flowguard_raw_map,min_value,max_value,is_constant,negative_count
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Dst Port,str,protocol_or_flag,True,0.0,65535.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Protocol,str,protocol_or_flag,False,0.0,17.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Timestamp,str,identifier,True,,,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Flow Duration,str,temporal_or_rate,True,0.0,119999992.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Tot Fwd Pkts,str,packet_count_or_len,False,1.0,18291.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Tot Bwd Pkts,str,packet_count_or_len,False,0.0,35547.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,TotLen Fwd Pkts,str,packet_count_or_len,False,0.0,9789747.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,TotLen Bwd Pkts,str,packet_count_or_len,False,0.0,41900000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Pkt Len Max,str,packet_count_or_len,False,0.0,1968.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Pkt Len Min,str,packet_count_or_len,False,0.0,1460.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Pkt Len Mean,str,packet_count_or_len,False,0.0,1460.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Pkt Len Std,str,packet_count_or_len,False,0.0,1324.411001,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Pkt Len Max,str,packet_count_or_len,False,0.0,65160.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Pkt Len Min,str,packet_count_or_len,False,0.0,1212.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Pkt Len Mean,str,packet_count_or_len,False,0.0,33879.28358,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Pkt Len Std,str,packet_count_or_len,False,0.0,21326.2385,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Flow Byts/s,str,temporal_or_rate,False,0.0,708000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Flow Pkts/s,str,temporal_or_rate,False,0.016743497,3000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Flow IAT Mean,str,temporal_or_rate,True,0.0,119000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Flow IAT Std,str,temporal_or_rate,True,0.0,69200000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Flow IAT Max,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Flow IAT Min,str,temporal_or_rate,True,0.0,119000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd IAT Tot,str,temporal_or_rate,False,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd IAT Mean,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd IAT Std,str,temporal_or_rate,True,0.0,84700000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd IAT Max,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd IAT Min,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd IAT Tot,str,temporal_or_rate,False,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd IAT Mean,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd IAT Std,str,temporal_or_rate,True,0.0,84700000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd IAT Max,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd IAT Min,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd PSH Flags,str,protocol_or_flag,True,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd PSH Flags,str,protocol_or_flag,True,0.0,0.0,True,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd URG Flags,str,protocol_or_flag,True,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd URG Flags,str,protocol_or_flag,True,0.0,0.0,True,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Header Len,str,header_or_window,False,0.0,332000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Header Len,str,header_or_window,False,0.0,531332.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Pkts/s,str,temporal_or_rate,False,0.0,3000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Pkts/s,str,temporal_or_rate,False,0.0,2000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Pkt Len Min,str,packet_count_or_len,False,0.0,1460.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Pkt Len Max,str,packet_count_or_len,False,0.0,65160.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Pkt Len Mean,str,packet_count_or_len,False,0.0,17344.98473,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Pkt Len Std,str,packet_count_or_len,False,0.0,22788.28621,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Pkt Len Var,str,packet_count_or_len,False,0.0,519000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,FIN Flag Cnt,str,protocol_or_flag,False,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,SYN Flag Cnt,str,protocol_or_flag,False,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,RST Flag Cnt,str,protocol_or_flag,False,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,PSH Flag Cnt,str,protocol_or_flag,False,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,ACK Flag Cnt,str,protocol_or_flag,False,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,URG Flag Cnt,str,protocol_or_flag,False,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,CWE Flag Count,str,protocol_or_flag,True,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,ECE Flag Cnt,str,protocol_or_flag,False,0.0,1.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Down/Up Ratio,str,other_flow_stat,True,0.0,237.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Pkt Size Avg,str,packet_count_or_len,False,0.0,17478.40769,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Seg Size Avg,str,header_or_window,False,0.0,1460.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Seg Size Avg,str,header_or_window,False,0.0,33879.28358,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Byts/b Avg,str,byte_count_or_len,False,0.0,0.0,True,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Pkts/b Avg,str,packet_count_or_len,False,0.0,0.0,True,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Blk Rate Avg,str,other_flow_stat,False,0.0,0.0,True,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Byts/b Avg,str,byte_count_or_len,False,0.0,0.0,True,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Pkts/b Avg,str,packet_count_or_len,False,0.0,0.0,True,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Bwd Blk Rate Avg,str,other_flow_stat,False,0.0,0.0,True,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Subflow Fwd Pkts,str,packet_count_or_len,False,1.0,18291.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Subflow Fwd Byts,str,byte_count_or_len,False,0.0,9789747.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Subflow Bwd Pkts,str,packet_count_or_len,False,0.0,35547.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Subflow Bwd Byts,str,byte_count_or_len,False,0.0,41866587.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Init Fwd Win Byts,str,header_or_window,False,-1.0,65535.0,False,118201
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Init Bwd Win Byts,str,header_or_window,False,-1.0,65535.0,False,159458
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Act Data Pkts,str,packet_count_or_len,False,0.0,18290.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Fwd Seg Size Min,str,header_or_window,False,0.0,48.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Active Mean,str,temporal_or_rate,True,0.0,114000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Active Std,str,temporal_or_rate,True,0.0,72200000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Active Max,str,temporal_or_rate,True,0.0,114000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Active Min,str,temporal_or_rate,True,0.0,114000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Idle Mean,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Idle Std,str,temporal_or_rate,True,0.0,55200000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Idle Max,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Idle Min,str,temporal_or_rate,True,0.0,120000000.0,False,0
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,Label,str,target_label,True,,,False,0

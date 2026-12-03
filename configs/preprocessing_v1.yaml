@@ -1,0 +1,31 @@
+# FlowGuard Versioned Preprocessing Configuration (v1.0.0)
+version: "1.0.0"
+random_seed: 42
+
+ingestion:
+  strip_embedded_headers: true
+  drop_identifiers: true
+  drop_unknown_labels: true
+  preserve_raw_label: true
+  defer_imputation_until_split: true
+
+sanitization:
+  replace_inf_with_nan: true
+  clip_outliers: true
+  outlier_quantile: 0.9999
+  remove_zero_variance: true
+  preserve_negative_sentinels:
+    - "init_win_bytes_fwd"
+    - "init_win_bytes_bwd"
+
+protocols:
+  protocol_a_temporal:
+    split_strategy: "chronological"
+    train_ratio: 0.65
+    calibration_ratio: 0.15
+    test_ratio: 0.20
+  protocol_b_unseen_attack:
+    split_strategy: "stratified_seen_plus_unseen_holdout"
+    train_ratio: 0.75
+    calibration_ratio: 0.15
+    test_benign_ratio: 0.10
