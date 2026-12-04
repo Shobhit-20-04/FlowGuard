@@ -53,7 +53,7 @@ class PrevalenceAwareProbabilityCalibrator:
     Post-hoc binary probability calibrator fitted strictly on calibration data.
     """
 
-    VALID_METHODS = {"uncalibrated", "platt", "isotonic", "temperature"}
+    VALID_METHODS = {"uncalibrated", "platt", "isotonic", "temperature", "beta"}
 
     def __init__(
         self,
@@ -72,6 +72,7 @@ class PrevalenceAwareProbabilityCalibrator:
         self.temperature_: float = 1.0
         self._platt_lr: Optional[LogisticRegression] = None
         self._isotonic: Optional[IsotonicRegression] = None
+        self._beta_lr: Optional[LogisticRegression] = None
 
     def fit(
         self,
@@ -100,6 +101,12 @@ class PrevalenceAwareProbabilityCalibrator:
             lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=1000)
             lr.fit(logits, y)
             self._platt_lr = lr
+        elif self.method == "beta":
+            # Kull et al. (2017) 3-parameter Beta calibration: logistic on [log(p), -log(1-p)]
+            X_beta = np.column_stack([np.log(p), -np.log(1.0 - p)])
+            lr_b = LogisticRegression(C=1e6, solver="lbfgs", max_iter=1000)
+            lr_b.fit(X_beta, y)
+            self._beta_lr = lr_b
         elif self.method == "isotonic":
             if len(y) < self.min_isotonic_samples:
                 raise ValueError(
@@ -142,6 +149,10 @@ class PrevalenceAwareProbabilityCalibrator:
             # Explicitly resolve class 1 column from LogisticRegression.classes_
             idx1 = int(np.where(self._platt_lr.classes_ == 1)[0][0])
             cal_p = self._platt_lr.predict_proba(logits)[:, idx1]
+        elif self.method == "beta":
+            X_beta = np.column_stack([np.log(p), -np.log(1.0 - p)])
+            idx1 = int(np.where(self._beta_lr.classes_ == 1)[0][0])
+            cal_p = self._beta_lr.predict_proba(X_beta)[:, idx1]
         elif self.method == "isotonic":
             cal_p = self._isotonic.predict(p)
         elif self.method == "temperature":

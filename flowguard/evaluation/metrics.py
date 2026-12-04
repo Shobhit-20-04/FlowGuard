@@ -317,3 +317,30 @@ def compute_reliability_diagram_data(
             })
     return rows
 
+
+def compute_calibration_slope_intercept(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    eps: float = 1e-7,
+) -> Dict[str, float]:
+    """
+    Fits logistic recalibration model logit(P(Y=1)) = a + b * logit(p_hat)
+    to report Calibration Intercept (calibration-in-the-large, ideal=0.0)
+    and Calibration Slope (ideal=1.0).
+    """
+    from scipy.special import logit as _logit
+    from sklearn.linear_model import LogisticRegression
+
+    y_t = np.asarray(y_true, dtype=np.int32).ravel()
+    y_p = np.clip(np.asarray(y_prob, dtype=np.float64).ravel(), eps, 1.0 - eps)
+    if len(y_t) == 0 or len(np.unique(y_t)) < 2:
+        return {"calibration_intercept": float("nan"), "calibration_slope": float("nan")}
+    logits = _logit(y_p).reshape(-1, 1)
+    lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=1000)
+    lr.fit(logits, y_t)
+    return {
+        "calibration_intercept": float(lr.intercept_[0]),
+        "calibration_slope": float(lr.coef_[0][0]),
+    }
+
+
