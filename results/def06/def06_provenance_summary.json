@@ -1,0 +1,20 @@
+{
+  "experiment": "DEF-06 Safety-Override & Capacity-Constrained Audit",
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "sampling_rates": [
+    0.01,
+    0.05,
+    0.2
+  ],
+  "datasets": [
+    "CIC-IDS2017 (capture-disjoint)",
+    "CSE-CIC-IDS2018 (capture-disjoint)"
+  ],
+  "python_version": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "elapsed_seconds": 213.48
+}

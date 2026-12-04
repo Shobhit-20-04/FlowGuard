@@ -37,6 +37,29 @@ class DomainShiftAwareSafe3WD:
         shift_threshold: float = 4.0,
         shift_penalty_weight: float = 0.02,
     ):
+        for name, val in [
+            ("tau_safe", tau_safe),
+            ("tau_attack", tau_attack),
+            ("max_acceptable_variance", max_acceptable_variance),
+            ("k_sigma", k_sigma),
+            ("shift_threshold", shift_threshold),
+            ("shift_penalty_weight", shift_penalty_weight),
+        ]:
+            if not np.isfinite(float(val)):
+                raise ValueError(f"{name} must be finite, got {val!r}.")
+        if not (0.0 < float(tau_safe) <= float(tau_attack) < 1.0):
+            raise ValueError(
+                f"Invalid thresholds: require 0 < tau_safe ({tau_safe}) <= tau_attack ({tau_attack}) < 1."
+            )
+        if float(max_acceptable_variance) < 0.0:
+            raise ValueError(f"max_acceptable_variance must be >= 0, got {max_acceptable_variance}.")
+        if float(k_sigma) < 0.0:
+            raise ValueError(f"k_sigma must be >= 0, got {k_sigma}.")
+        if float(shift_threshold) < 0.0:
+            raise ValueError(f"shift_threshold must be >= 0, got {shift_threshold}.")
+        if float(shift_penalty_weight) < 0.0:
+            raise ValueError(f"shift_penalty_weight must be >= 0, got {shift_penalty_weight}.")
+
         self.tau_safe = float(tau_safe)
         self.tau_attack = float(tau_attack)
         self.max_acceptable_variance = float(max_acceptable_variance)
@@ -49,20 +72,64 @@ class DomainShiftAwareSafe3WD:
         risk_profile: RiskProfile,
         shift_scores: Optional[np.ndarray] = None,
     ) -> ThreeWayDecisionResult:
-        r_mean = risk_profile.risk_mean
-        r_var = risk_profile.risk_variance
-        sigma_r = np.sqrt(np.maximum(0.0, r_var))
-        s_arr = np.zeros_like(r_mean) if shift_scores is None else np.asarray(shift_scores, dtype=np.float64)
+        r_mean = np.asarray(risk_profile.risk_mean, dtype=np.float64).ravel()
+        r_var = np.asarray(risk_profile.risk_variance, dtype=np.float64).ravel()
+        r_min = np.asarray(risk_profile.risk_min, dtype=np.float64).ravel()
+        r_max = np.asarray(risk_profile.risk_max, dtype=np.float64).ravel()
+        r_spread = np.asarray(risk_profile.risk_spread, dtype=np.float64).ravel()
+        n = len(r_mean)
 
-        eff_sigma = sigma_r + self.shift_penalty_weight * s_arr
-        var_ok = (r_var <= self.max_acceptable_variance) & (s_arr <= self.shift_threshold)
+        if len(r_var) != n or len(r_min) != n or len(r_max) != n or len(r_spread) != n:
+            raise ValueError("All RiskProfile arrays must have identical length.")
 
-        benign_mask = (r_mean + self.k_sigma * eff_sigma < self.tau_safe) & var_ok
-        attack_mask = (r_mean - self.k_sigma * eff_sigma > self.tau_attack) & var_ok & (~benign_mask)
+        if n == 0:
+            return ThreeWayDecisionResult(
+                decisions=np.empty(0, dtype=object),
+                numeric_decisions=np.empty(0, dtype=np.int32),
+                accepted_predictions=np.empty(0, dtype=np.int32),
+                confidences=np.empty(0, dtype=np.float64),
+                risk_min=r_min,
+                risk_max=r_max,
+                risk_mean=r_mean,
+                risk_variance=r_var,
+                risk_spread=r_spread,
+            )
 
-        decisions = np.full(len(r_mean), "INVESTIGATE", dtype=object)
-        numeric_decisions = np.full(len(r_mean), 2, dtype=np.int32)
-        accepted_predictions = np.full(len(r_mean), -1, dtype=np.int32)
+        finite_var = r_var[np.isfinite(r_var)]
+        if np.any(finite_var < -1e-12):
+            raise ValueError(f"risk_variance cannot be negative (min={float(np.min(finite_var))}).")
+
+        finite_mean = r_mean[np.isfinite(r_mean)]
+        if np.any(finite_mean < -1e-6) or np.any(finite_mean > 1.0 + 1e-6):
+            raise ValueError(
+                f"risk_mean probabilities must lie in [0, 1], got [{float(np.min(finite_mean))}, {float(np.max(finite_mean))}]."
+            )
+
+        if shift_scores is None:
+            s_arr = np.zeros(n, dtype=np.float64)
+        else:
+            s_arr = np.asarray(shift_scores, dtype=np.float64).ravel()
+            if len(s_arr) != n:
+                raise ValueError(
+                    f"shift_scores length ({len(s_arr)}) does not match risk_profile length ({n})."
+                )
+
+        # Non-finite risk or shift values are never accepted as BENIGN or ATTACK; they route to INVESTIGATE
+        valid_mask = np.isfinite(r_mean) & np.isfinite(r_var) & np.isfinite(s_arr)
+        r_mean_safe = np.where(valid_mask, np.clip(r_mean, 0.0, 1.0), 0.5)
+        r_var_safe = np.where(valid_mask, np.maximum(0.0, r_var), np.inf)
+        s_arr_safe = np.where(np.isfinite(s_arr), np.maximum(0.0, s_arr), np.inf)
+
+        sigma_r = np.sqrt(np.where(np.isfinite(r_var_safe), r_var_safe, 0.0))
+        eff_sigma = sigma_r + self.shift_penalty_weight * np.where(np.isfinite(s_arr_safe), s_arr_safe, 0.0)
+        var_ok = valid_mask & (r_var_safe <= self.max_acceptable_variance) & (s_arr_safe <= self.shift_threshold)
+
+        benign_mask = (r_mean_safe + self.k_sigma * eff_sigma < self.tau_safe) & var_ok
+        attack_mask = (r_mean_safe - self.k_sigma * eff_sigma > self.tau_attack) & var_ok & (~benign_mask)
+
+        decisions = np.full(n, "INVESTIGATE", dtype=object)
+        numeric_decisions = np.full(n, 2, dtype=np.int32)
+        accepted_predictions = np.full(n, -1, dtype=np.int32)
 
         decisions[benign_mask] = "BENIGN"
         numeric_decisions[benign_mask] = 0
@@ -72,20 +139,20 @@ class DomainShiftAwareSafe3WD:
         numeric_decisions[attack_mask] = 1
         accepted_predictions[attack_mask] = 1
 
-        confidences = np.zeros(len(r_mean), dtype=np.float64)
-        confidences[benign_mask] = 1.0 - r_mean[benign_mask]
-        confidences[attack_mask] = r_mean[attack_mask]
+        confidences = np.zeros(n, dtype=np.float64)
+        confidences[benign_mask] = 1.0 - r_mean_safe[benign_mask]
+        confidences[attack_mask] = r_mean_safe[attack_mask]
 
         return ThreeWayDecisionResult(
             decisions=decisions,
             numeric_decisions=numeric_decisions,
             accepted_predictions=accepted_predictions,
             confidences=confidences,
-            risk_min=risk_profile.risk_min,
-            risk_max=risk_profile.risk_max,
+            risk_min=r_min,
+            risk_max=r_max,
             risk_mean=r_mean,
             risk_variance=r_var,
-            risk_spread=risk_profile.risk_spread,
+            risk_spread=r_spread,
         )
 
 

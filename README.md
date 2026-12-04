@@ -3,7 +3,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Framework](https://img.shields.io/badge/Framework-SAFE--3WD-success.svg)](docs/ARCHITECTURE.md)
-[![Tests](https://img.shields.io/badge/Tests-164%20Passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-185%20Passed-brightgreen.svg)](tests/)
 [![CLI](https://img.shields.io/badge/CLI-flowguard-blue.svg)](flowguard/cli.py)
 
 **FlowGuard** is an open-source, reproducible research framework for **Sampling-Aware Network Intrusion Detection Systems (NIDS)** under packet decimation (e.g., 1-in-10 to 1-in-100 sampling rates) and burst packet loss.
@@ -30,9 +30,16 @@ Conventional ML-NIDS models suffer severe performance degradation when deployed 
 | **Synthetic Benchmark Validation** | **[VERIFIED]** | 50,000 multi-modal synthetic flows (`data/processed/`): 32,500 train, 7,500 calibration, 10,000 test (`target_label`). Unified 10-seed replication in `results/publication_final/`. |
 | **Sampling Simulation Scope** | **[VERIFIED]** | `PacketSamplingSimulator` is a **feature-space approximation** on aggregated flow records. Not raw PCAP packet-sequence sampling. |
 | **CSE-CIC-IDS2018 Multi-Day (DEF-01)** | **[4-DAY VERIFIED]** | 4 real capture days (`16-02-2018`, `21-02-2018`, `28-02-2018`, `01-03-2018`) validated chronologically & cross-day (`results/def01/def01_multiday_summary.csv`). |
-| **CIC-IDS2017 & Physical PCAPs (DEF-02)** | **[BLOCKED]** | `0/8` CIC-IDS2017 CSVs and `0` real `.pcap` files present locally (`results/def02/`). |
-| **Prevalence Calibration (DEF-05-ECE)** | **[VERIFIED]** | 5-seed evaluation across natural, low (`1%–10%`), high (`50%`), and shifted prevalences (`results/def05_ece/`). |
-| **Automated Test Suite** | **[VERIFIED]** | **`164 passed in 22.12s`** under `pytest tests -q -W error` (Python 3.11.9). |
+| **Physical PCAP Validation (DEF-02 / DEF-03)** | **[VERIFIED]** | 6 real USTC-TFC2016 `.pcap` captures parsed with pure-Python libpcap parser and timeout-aware bidirectional flow exporter (`flowguard/sampling/pcap_sampler.py`, `results/def02/`, `results/def03/`). |
+| **Cross-Dataset Generalization (DEF-04)** | **[VERIFIED]** | Capture-disjoint `CIC-IDS2017 <-> CSE-CIC-IDS2018` evaluation with strict leakage exclusion (`results/def04/`). |
+| **Domain-Shift Calibration (DEF-05)** | **[VERIFIED]** | Beta calibration, `UnsupervisedShiftDetector`, and prevalence stress (`1%–50%`); negative finding preserved on unseen-attack isolation (`results/def05/`). |
+| **Safety-Override & Capacity Overflow (DEF-06)** | **[VERIFIED]** | Two-stage `SafetyOverrideSafe3WD` (`BENIGN`/`ATTACK`/`INVESTIGATE`/`OVERFLOW`) prevents budget-forced false negatives and tracks explicit overflow (`results/def06/`). |
+| **Automated Test Suite** | **[VERIFIED]** | **`185 passed`** under `pytest tests -q -W error` (Python 3.11.9). |
+
+### Known Scientific & Operational Limitations
+- **Feature-Space vs. Physical PCAP Sampling:** `PacketSamplingSimulator` is a feature-space approximation on aggregated flow records; physical packet-level sampling is implemented separately in `flowguard/sampling/pcap_sampler.py`.
+- **Unseen-Attack Isolation:** Unsupervised global and source-benign novelty detectors (`UnsupervisedShiftDetector`, `SourceOnlyNoveltyDetector`) detect dataset-level covariate shift (`2017 <-> 2018`) but do **not** reliably isolate unseen DoS/DDoS categories (`AUROC < 0.03` in Leave-One-Category-Out on `CSE-CIC-IDS2018`).
+- **Capacity Overload:** Under tight investigation budgets (e.g., `0%–25%` capacity during severe domain shift), `SafetyOverrideSafe3WD` preserves low false-negative risk on accepted traffic by routing excess uncertain flows to explicit `OVERFLOW` rather than silently accepting them as `BENIGN`.
 
 ---
 

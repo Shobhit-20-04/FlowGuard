@@ -95,13 +95,28 @@ class UnsupervisedShiftDetector:
         """
         if not self.is_fitted:
             raise RuntimeError("UnsupervisedShiftDetector must be fitted before score_flows().")
+        missing = [c for c in self.feature_names_ if c not in X_target.columns]
+        if missing:
+            raise ValueError(f"X_target is missing required reference features: {missing[:5]}")
+        if len(X_target) == 0:
+            return np.empty(0, dtype=np.float64)
+
         X_sub = X_target[self.feature_names_].to_numpy(dtype=np.float64)
+        non_finite_mask = ~np.all(np.isfinite(X_sub), axis=1)
         X_sub = np.nan_to_num(X_sub, nan=0.0, posinf=0.0, neginf=0.0)
         dists = self._robust_flow_distance(X_sub)
         z_scores = np.maximum(0.0, (dists - self.flow_score_median_) / self.flow_score_mad_)
         if target_risk_std is not None:
-            unc_ratio = np.maximum(0.0, np.asarray(target_risk_std, dtype=np.float64) / self.ref_risk_std_median_ - 1.0)
+            r_std = np.asarray(target_risk_std, dtype=np.float64).ravel()
+            if len(r_std) != len(X_target):
+                raise ValueError(
+                    f"target_risk_std length ({len(r_std)}) does not match X_target rows ({len(X_target)})."
+                )
+            r_std_clean = np.where(np.isfinite(r_std), np.maximum(0.0, r_std), self.ref_risk_std_median_ * 10.0)
+            unc_ratio = np.maximum(0.0, r_std_clean / self.ref_risk_std_median_ - 1.0)
             z_scores = z_scores + 0.5 * unc_ratio
+        # Non-finite input features receive a high shift score rather than silent 0.0
+        z_scores = np.where(non_finite_mask, np.maximum(z_scores, 10.0), z_scores)
         return z_scores
 
     def diagnose_batch(
@@ -112,6 +127,18 @@ class UnsupervisedShiftDetector:
         """Computes label-free batch-level covariate shift diagnostics."""
         if not self.is_fitted:
             raise RuntimeError("UnsupervisedShiftDetector must be fitted before diagnose_batch().")
+        missing = [c for c in self.feature_names_ if c not in X_target.columns]
+        if missing:
+            raise ValueError(f"X_target is missing required reference features: {missing[:5]}")
+        if len(X_target) == 0:
+            return {
+                "mean_ks_stat": 0.0,
+                "max_ks_stat": 0.0,
+                "mean_robust_distance": 0.0,
+                "p95_robust_distance": 0.0,
+                "flagged_shift_fraction": 0.0,
+                "unc_ratio_median": 1.0,
+            }
         X_sub = X_target[self.feature_names_].to_numpy(dtype=np.float64)
         X_sub = np.nan_to_num(X_sub, nan=0.0, posinf=0.0, neginf=0.0)
 
@@ -119,12 +146,22 @@ class UnsupervisedShiftDetector:
         flagged_frac = float(np.mean(dists > self.flow_score_threshold_))
 
         ks_stats = []
-        n_ref = len(self.ref_sample_)
         n_tgt = len(X_sub)
         sub_tgt = X_sub[: min(n_tgt, self.max_ref_rows)]
         for j in range(X_sub.shape[1]):
             ks_val, _ = stats.ks_2samp(self.ref_sample_[:, j], sub_tgt[:, j])
             ks_stats.append(float(ks_val))
+
+        unc_ratio_med = 1.0
+        if target_risk_std is not None:
+            r_std = np.asarray(target_risk_std, dtype=np.float64).ravel()
+            if len(r_std) != len(X_target):
+                raise ValueError(
+                    f"target_risk_std length ({len(r_std)}) does not match X_target rows ({len(X_target)})."
+                )
+            finite_std = r_std[np.isfinite(r_std)]
+            if len(finite_std) > 0:
+                unc_ratio_med = float(np.median(finite_std) / self.ref_risk_std_median_)
 
         return {
             "mean_ks_stat": float(np.mean(ks_stats)),
@@ -132,5 +169,80 @@ class UnsupervisedShiftDetector:
             "mean_robust_distance": float(np.mean(dists)),
             "p95_robust_distance": float(np.percentile(dists, 95.0)),
             "flagged_shift_fraction": flagged_frac,
-            "unc_ratio_median": float(np.median(target_risk_std) / self.ref_risk_std_median_) if target_risk_std is not None else 1.0,
+            "unc_ratio_median": unc_ratio_med,
         }
+
+
+class SourceOnlyNoveltyDetector:
+    """
+    Source-only OOD / novelty detector fitted strictly on source benign traffic
+    (never on target labels) to test whether class-conditional distance or
+    IsolationForest improves unseen-attack isolation over global shift detection.
+    """
+
+    def __init__(
+        self,
+        method: str = "benign_robust_l2",
+        contamination: float = 0.05,
+        max_ref_rows: int = 10000,
+        random_state: int = 42,
+    ):
+        if method not in {"benign_robust_l2", "isolation_forest"}:
+            raise ValueError(f"Unsupported novelty method {method!r}.")
+        self.method = method
+        self.contamination = float(contamination)
+        self.max_ref_rows = int(max_ref_rows)
+        self.random_state = int(random_state)
+
+        self.is_fitted: bool = False
+        self.feature_names_: List[str] = []
+        self._l2_detector: Optional[UnsupervisedShiftDetector] = None
+        self._iso_forest: Optional[object] = None
+        self.ref_score_threshold_: float = 1.0
+
+    def fit(self, X_source_benign: pd.DataFrame) -> "SourceOnlyNoveltyDetector":
+        if len(X_source_benign) == 0:
+            raise ValueError("Cannot fit SourceOnlyNoveltyDetector on empty source benign DataFrame.")
+        self.feature_names_ = list(X_source_benign.columns)
+        if self.method == "benign_robust_l2":
+            self._l2_detector = UnsupervisedShiftDetector(
+                reference_quantile=1.0 - self.contamination,
+                max_ref_rows=self.max_ref_rows,
+                random_state=self.random_state,
+            )
+            self._l2_detector.fit(X_source_benign)
+            self.ref_score_threshold_ = 1.0
+        else:
+            from sklearn.ensemble import IsolationForest
+
+            X_arr = X_source_benign[self.feature_names_].to_numpy(dtype=np.float64)
+            X_arr = np.nan_to_num(X_arr, nan=0.0, posinf=0.0, neginf=0.0)
+            if len(X_arr) > self.max_ref_rows:
+                rng = np.random.default_rng(self.random_state)
+                idx = rng.choice(len(X_arr), size=self.max_ref_rows, replace=False)
+                X_arr = X_arr[idx]
+            iso = IsolationForest(
+                n_estimators=100,
+                contamination=self.contamination,
+                random_state=self.random_state,
+                n_jobs=1,
+            )
+            iso.fit(X_arr)
+            self._iso_forest = iso
+            raw_scores = -iso.decision_function(X_arr)
+            self.ref_score_threshold_ = float(np.quantile(raw_scores, 1.0 - self.contamination))
+        self.is_fitted = True
+        return self
+
+    def score_flows(self, X_target: pd.DataFrame) -> np.ndarray:
+        if not self.is_fitted:
+            raise RuntimeError("SourceOnlyNoveltyDetector must be fitted before score_flows().")
+        if len(X_target) == 0:
+            return np.empty(0, dtype=np.float64)
+        if self.method == "benign_robust_l2":
+            return self._l2_detector.score_flows(X_target)
+        X_arr = X_target[self.feature_names_].to_numpy(dtype=np.float64)
+        X_arr = np.nan_to_num(X_arr, nan=0.0, posinf=0.0, neginf=0.0)
+        # Higher = more anomalous
+        return np.maximum(0.0, -self._iso_forest.decision_function(X_arr) - self.ref_score_threshold_ + 1.0)
+
