@@ -352,3 +352,145 @@ class CostSensitiveThresholdCalibrator:
             timestamp=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
             version="1.0.0",
         )
+
+
+class CapacityConstrainedThresholdCalibrator:
+    """
+    Capacity-constrained SAFE-3WD calibrator (DEF-03).
+
+    Minimizes operational cost strictly on the held-out calibration split subject to
+    an explicit investigation-budget constraint:
+      investigation_rate <= max_investigation_rate  (equivalently coverage >= 1 - max_investigation_rate)
+
+    Searches over (policy, k_sigma / alpha_confidence, tau_safe, tau_attack, sigma_thresh)
+    so that tight operational budgets (e.g. 10%, 25%, 50% investigation capacity) are
+    explicitly evaluated alongside the resulting risk-coverage trade-off.
+    """
+
+    def __init__(
+        self,
+        max_investigation_rate: float = 0.25,
+        cost_fn: float = 10.0,
+        cost_fp: float = 1.0,
+        cost_inv: float = 0.15,
+        grid_steps: int = 19,
+    ):
+        if not (0.0 <= max_investigation_rate <= 1.0):
+            raise ValueError(f"max_investigation_rate must be in [0, 1], got {max_investigation_rate}")
+        self.max_investigation_rate = float(max_investigation_rate)
+        self.cost_fn = float(cost_fn)
+        self.cost_fp = float(cost_fp)
+        self.cost_inv = float(cost_inv)
+        self.grid_steps = int(grid_steps)
+
+        self.is_fitted: bool = False
+        self.constraint_satisfied_: bool = False
+        self.optimal_policy_: str = "moment"
+        self.optimal_k_sigma_: float = 1.0
+        self.optimal_alpha_confidence_: Optional[float] = 0.90
+        self.optimal_tau_safe_: float = 0.20
+        self.optimal_tau_attack_: float = 0.80
+        self.optimal_sigma_thresh_: float = 0.25
+        self.best_cost_: float = float("inf")
+        self.calibration_coverage_: float = 0.0
+        self.calibration_investigation_rate_: float = 1.0
+
+    def fit(
+        self,
+        calibration_risk_profile: RiskProfile,
+        y_calibration: Union[pd.Series, np.ndarray],
+    ) -> "CapacityConstrainedThresholdCalibrator":
+        y_cal = np.asarray(y_calibration).ravel()
+        n_samples = len(y_cal)
+        if n_samples == 0:
+            raise ValueError("Cannot fit CapacityConstrainedThresholdCalibrator on an empty calibration set.")
+        if n_samples != len(calibration_risk_profile.risk_mean):
+            raise ValueError("Calibration length mismatch between RiskProfile and y_calibration.")
+        if not set(np.unique(y_cal)).issubset({0, 1}):
+            raise ValueError(f"y_calibration must be binary {{0, 1}}, got {np.unique(y_cal).tolist()}.")
+
+        r_mean = calibration_risk_profile.risk_mean
+        r_var = calibration_risk_profile.risk_variance
+        sigma_r = np.sqrt(np.maximum(0.0, r_var))
+        is_attack_true = (y_cal == 1)
+        is_benign_true = (y_cal == 0)
+
+        tau_safe_grid = np.linspace(0.05, 0.50, self.grid_steps)
+        tau_attack_grid = np.linspace(0.50, 0.95, self.grid_steps)
+        var_grid = [0.02, 0.05, 0.10, 0.20, 1.0]
+        k_sigma_grid = [1.5, 1.0, 0.5, 0.25, 0.0]
+
+        best_cost = float("inf")
+        best_params = None
+        best_cov = 0.0
+        best_inv_rate = 1.0
+
+        # Fallback if no combo meets max_investigation_rate (pick minimum investigation rate)
+        min_inv_seen = float("inf")
+        fallback_cost = float("inf")
+        fallback_params = None
+        fallback_cov = 0.0
+
+        for k_sig in k_sigma_grid:
+            for v_thresh in var_grid:
+                var_ok = (r_var <= v_thresh)
+                for t_safe in tau_safe_grid:
+                    benign_mask = (r_mean + k_sig * sigma_r < t_safe) & var_ok
+                    for t_attack in tau_attack_grid:
+                        if t_attack < t_safe:
+                            continue
+                        attack_mask = (r_mean - k_sig * sigma_r > t_attack) & var_ok
+                        inv_mask = ~(benign_mask | attack_mask)
+
+                        fn = int(np.sum(is_attack_true & benign_mask))
+                        fp = int(np.sum(is_benign_true & attack_mask))
+                        inv = int(np.sum(inv_mask))
+                        inv_rate = inv / n_samples
+                        cov = 1.0 - inv_rate
+                        cost = (self.cost_fn * fn + self.cost_fp * fp + self.cost_inv * inv) / n_samples
+
+                        if inv_rate <= self.max_investigation_rate + 1e-12:
+                            if cost < best_cost:
+                                best_cost = cost
+                                best_params = ("moment", float(k_sig), float(t_safe), float(t_attack), float(v_thresh))
+                                best_cov = cov
+                                best_inv_rate = inv_rate
+                        elif inv_rate < min_inv_seen or (np.isclose(inv_rate, min_inv_seen) and cost < fallback_cost):
+                            min_inv_seen = inv_rate
+                            fallback_cost = cost
+                            fallback_params = ("moment", float(k_sig), float(t_safe), float(t_attack), float(v_thresh))
+                            fallback_cov = cov
+
+        if best_params is not None:
+            self.constraint_satisfied_ = True
+            pol, k_s, ts, ta, vt = best_params
+            self.best_cost_ = best_cost
+            self.calibration_coverage_ = best_cov
+            self.calibration_investigation_rate_ = best_inv_rate
+        else:
+            self.constraint_satisfied_ = False
+            pol, k_s, ts, ta, vt = fallback_params
+            self.best_cost_ = fallback_cost
+            self.calibration_coverage_ = fallback_cov
+            self.calibration_investigation_rate_ = min_inv_seen
+
+        self.optimal_policy_ = pol
+        self.optimal_k_sigma_ = k_s
+        self.optimal_tau_safe_ = ts
+        self.optimal_tau_attack_ = ta
+        self.optimal_sigma_thresh_ = vt
+        self.is_fitted = True
+        return self
+
+    def create_calibrated_engine(self) -> SafeThreeWayDecisionEngine:
+        if not self.is_fitted:
+            raise RuntimeError("CapacityConstrainedThresholdCalibrator must be fitted first!")
+        return SafeThreeWayDecisionEngine(
+            tau_safe=self.optimal_tau_safe_,
+            tau_attack=self.optimal_tau_attack_,
+            max_acceptable_variance=self.optimal_sigma_thresh_,
+            policy=self.optimal_policy_,
+            k_sigma=self.optimal_k_sigma_,
+            alpha_confidence=None,
+        )
+

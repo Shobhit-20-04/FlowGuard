@@ -1,0 +1,7 @@
+capture_file,assigned_label,label_source,independent_flow_labels,n_packets,n_flows,unique_src_ips,unique_dst_ips,tcp_fraction,udp_fraction,capture_shortcut_risk
+benign/BitTorrent.pcap,Benign,directory_capture_level_weak_supervision,False,15000,7517,14207,14206,1.0,0.0,HIGH (distinct protocol/port/session mix per file)
+benign/Gmail.pcap,Benign,directory_capture_level_weak_supervision,False,25000,8629,15548,15544,1.0,0.0,HIGH (distinct protocol/port/session mix per file)
+benign/MySQL.pcap,Benign,directory_capture_level_weak_supervision,False,200000,86089,95696,95696,0.9305,0.0695,HIGH (distinct protocol/port/session mix per file)
+malware/Miuref.pcap,Malware,directory_capture_level_weak_supervision,False,72701,18476,8,12,0.9981,0.0019,HIGH (distinct protocol/port/session mix per file)
+malware/Tinba.pcap,Malware,directory_capture_level_weak_supervision,False,20388,10785,3,4,0.0,1.0,HIGH (distinct protocol/port/session mix per file)
+malware/Zeus.pcap,Malware,directory_capture_level_weak_supervision,False,86190,12466,39,43,0.7381,0.2619,HIGH (distinct protocol/port/session mix per file)
