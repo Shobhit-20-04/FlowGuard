@@ -1,0 +1,13 @@
+dataset,capture_file,rows,duplicate_rows,has_timestamp,attack_rows,benign_rows,attack_prevalence,label_provenance,top_labels
+CIC-IDS2017,Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv,225745,4455,False,128027,97718,0.5671310549513832,dataset_provided_flow_level_labels,"{""DDoS"": 128027, ""BENIGN"": 97718}"
+CIC-IDS2017,Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv,286467,166889,False,158930,127537,0.5547933967961406,dataset_provided_flow_level_labels,"{""PortScan"": 158930, ""BENIGN"": 127537}"
+CIC-IDS2017,Friday-WorkingHours-Morning.pcap_ISCX.csv,191033,14908,False,1966,189067,0.010291415619290908,dataset_provided_flow_level_labels,"{""BENIGN"": 189067, ""Bot"": 1966}"
+CIC-IDS2017,Monday-WorkingHours.pcap_ISCX.csv,529918,70820,False,0,529918,0.0,dataset_provided_flow_level_labels,"{""BENIGN"": 529918}"
+CIC-IDS2017,Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv,288602,80911,False,36,288566,0.00012473926029618645,dataset_provided_flow_level_labels,"{""BENIGN"": 288566, ""Infiltration"": 36}"
+CIC-IDS2017,Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv,170366,14440,False,2180,168186,0.01279598041862813,dataset_provided_flow_level_labels,"{""BENIGN"": 168186, ""Web Attack \ufffd Brute Force"": 1507, ""Web Attack \ufffd XSS"": 652, ""Web Attack \ufffd Sql Injection"": 21}"
+CIC-IDS2017,Tuesday-WorkingHours.pcap_ISCX.csv,445909,56042,False,13835,432074,0.031026509893274188,dataset_provided_flow_level_labels,"{""BENIGN"": 432074, ""FTP-Patator"": 7938, ""SSH-Patator"": 5897}"
+CIC-IDS2017,Wednesday-workingHours.pcap_ISCX.csv,692703,107477,False,252672,440031,0.36476238734349353,dataset_provided_flow_level_labels,"{""BENIGN"": 440031, ""DoS Hulk"": 231073, ""DoS GoldenEye"": 10293, ""DoS slowloris"": 5796, ""DoS Slowhttptest"": 5499, ""Heartbleed"": 11}"
+CSE-CIC-IDS2018,Friday-16-02-2018_TrafficForML_CICFlowMeter.csv,1048574,456701,False,601802,446772,0.573924205635463,dataset_provided_flow_level_labels,"{""DoS attacks-Hulk"": 461912, ""Benign"": 446772, ""DoS attacks-SlowHTTPTest"": 139890}"
+CSE-CIC-IDS2018,Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv,331100,81611,False,93063,238037,0.28107218363032316,dataset_provided_flow_level_labels,"{""Benign"": 238037, ""Infilteration"": 93063}"
+CSE-CIC-IDS2018,Wednesday-21-02-2018_TrafficForML_CICFlowMeter.csv,1048575,487179,False,687742,360833,0.6558825072121689,dataset_provided_flow_level_labels,"{""DDOS attack-HOIC"": 686012, ""Benign"": 360833, ""DDOS attack-LOIC-UDP"": 1730}"
+CSE-CIC-IDS2018,Wednesday-28-02-2018_TrafficForML_CICFlowMeter.csv,613071,154441,False,68871,544200,0.1123377227107464,dataset_provided_flow_level_labels,"{""Benign"": 544200, ""Infilteration"": 68871}"

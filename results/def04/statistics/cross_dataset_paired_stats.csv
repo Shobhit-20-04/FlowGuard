@@ -1,0 +1,49 @@
+experiment,sampling_rate,flowguard_variant,baseline,n_seeds,fg_cost_mean,fg_cost_ci,base_cost_mean,base_cost_ci,p_value_raw,cliffs_delta,p_value_holm,significant_holm_0.05
+ExpA_2017_to_2018_CapDisjoint,0.01,FlowGuard+Platt (Calibrated),B1: Oblivious,5,1.9986033333333335,"[0.9627, 3.1461]",4.081833333333334,"[4.0804, 4.0827]",0.0625,-0.92,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.01,FlowGuard+Platt (Calibrated),B2: Rescaling (1/p),5,1.9986033333333335,"[0.9627, 3.1461]",4.074366666666666,"[4.0716, 4.0772]",0.125,-0.6,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.01,FlowGuard+Platt (Calibrated),B3: Sampling-Augmented,5,1.9986033333333335,"[0.9627, 3.1461]",4.0818666666666665,"[4.0814, 4.0823]",0.125,-0.84,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.01,FlowGuard+Platt (Calibrated),B4: Tree Ensemble,5,1.9986033333333335,"[0.9627, 3.1461]",4.083365000000001,"[4.0824, 4.0841]",0.0625,-0.92,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.01,FlowGuard+Platt (Cap<=50%),B1: Oblivious,5,2.8312350000000004,"[2.3091, 3.5246]",4.081833333333334,"[4.0804, 4.0827]",0.0625,-0.92,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.01,FlowGuard+Platt (Cap<=50%),B2: Rescaling (1/p),5,2.8312350000000004,"[2.3091, 3.5246]",4.074366666666666,"[4.0716, 4.0772]",0.125,-0.6,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.01,FlowGuard+Platt (Cap<=50%),B3: Sampling-Augmented,5,2.8312350000000004,"[2.3091, 3.5246]",4.0818666666666665,"[4.0814, 4.0823]",0.125,-0.84,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.01,FlowGuard+Platt (Cap<=50%),B4: Tree Ensemble,5,2.8312350000000004,"[2.3091, 3.5246]",4.083365000000001,"[4.0824, 4.0841]",0.0625,-0.92,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.05,FlowGuard+Platt (Calibrated),B1: Oblivious,5,2.7356733333333336,"[1.8444, 3.6270]",4.080133333333333,"[4.0793, 4.0811]",0.125,-0.68,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.05,FlowGuard+Platt (Calibrated),B2: Rescaling (1/p),5,2.7356733333333336,"[1.8444, 3.6270]",4.077866666666667,"[4.0756, 4.0800]",0.125,-0.6,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.05,FlowGuard+Platt (Calibrated),B3: Sampling-Augmented,5,2.7356733333333336,"[1.8444, 3.6270]",4.081833333333334,"[4.0814, 4.0821]",0.125,-0.92,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.05,FlowGuard+Platt (Calibrated),B4: Tree Ensemble,5,2.7356733333333336,"[1.8444, 3.6270]",4.081488333333333,"[4.0805, 4.0824]",0.125,-0.84,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.05,FlowGuard+Platt (Cap<=50%),B1: Oblivious,5,3.20508,"[2.4402, 3.8813]",4.080133333333333,"[4.0793, 4.0811]",0.125,-0.68,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.05,FlowGuard+Platt (Cap<=50%),B2: Rescaling (1/p),5,3.20508,"[2.4402, 3.8813]",4.077866666666667,"[4.0756, 4.0800]",0.125,-0.6,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.05,FlowGuard+Platt (Cap<=50%),B3: Sampling-Augmented,5,3.20508,"[2.4402, 3.8813]",4.081833333333334,"[4.0814, 4.0821]",0.125,-0.92,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.05,FlowGuard+Platt (Cap<=50%),B4: Tree Ensemble,5,3.20508,"[2.4402, 3.8813]",4.081488333333333,"[4.0805, 4.0824]",0.125,-0.84,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.2,FlowGuard+Platt (Calibrated),B1: Oblivious,5,2.3865983333333336,"[1.2356, 3.5376]",4.080466666666666,"[4.0794, 4.0814]",0.3125,-0.28,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.2,FlowGuard+Platt (Calibrated),B2: Rescaling (1/p),5,2.3865983333333336,"[1.2356, 3.5376]",4.079866666666667,"[4.0780, 4.0818]",0.125,-0.4,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.2,FlowGuard+Platt (Calibrated),B3: Sampling-Augmented,5,2.3865983333333336,"[1.2356, 3.5376]",4.081033333333334,"[4.0791, 4.0820]",0.0625,-0.84,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.2,FlowGuard+Platt (Calibrated),B4: Tree Ensemble,5,2.3865983333333336,"[1.2356, 3.5376]",4.0821966666666665,"[4.0820, 4.0824]",0.0625,-1.0,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.2,FlowGuard+Platt (Cap<=50%),B1: Oblivious,5,2.444515,"[1.6842, 3.4148]",4.080466666666666,"[4.0794, 4.0814]",0.125,-0.6,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.2,FlowGuard+Platt (Cap<=50%),B2: Rescaling (1/p),5,2.444515,"[1.6842, 3.4148]",4.079866666666667,"[4.0780, 4.0818]",0.125,-0.68,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.2,FlowGuard+Platt (Cap<=50%),B3: Sampling-Augmented,5,2.444515,"[1.6842, 3.4148]",4.081033333333334,"[4.0791, 4.0820]",0.0625,-0.92,1.0,False
+ExpA_2017_to_2018_CapDisjoint,0.2,FlowGuard+Platt (Cap<=50%),B4: Tree Ensemble,5,2.444515,"[1.6842, 3.4148]",4.0821966666666665,"[4.0820, 4.0824]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.01,FlowGuard+Platt (Calibrated),B1: Oblivious,5,1.8716000000000002,"[1.8607, 1.8802]",1.8723333333333332,"[1.8494, 1.8885]",1.0,-0.12,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.01,FlowGuard+Platt (Calibrated),B2: Rescaling (1/p),5,1.8716000000000002,"[1.8607, 1.8802]",1.7180666666666666,"[1.6293, 1.8218]",0.125,0.6,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.01,FlowGuard+Platt (Calibrated),B3: Sampling-Augmented,5,1.8716000000000002,"[1.8607, 1.8802]",1.8499333333333332,"[1.8061, 1.8880]",0.625,-0.04,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.01,FlowGuard+Platt (Calibrated),B4: Tree Ensemble,5,1.8716000000000002,"[1.8607, 1.8802]",1.8972000000000002,"[1.8951, 1.8996]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.01,FlowGuard+Platt (Cap<=50%),B1: Oblivious,5,0.9407516666666667,"[0.8470, 1.0309]",1.8723333333333332,"[1.8494, 1.8885]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.01,FlowGuard+Platt (Cap<=50%),B2: Rescaling (1/p),5,0.9407516666666667,"[0.8470, 1.0309]",1.7180666666666666,"[1.6293, 1.8218]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.01,FlowGuard+Platt (Cap<=50%),B3: Sampling-Augmented,5,0.9407516666666667,"[0.8470, 1.0309]",1.8499333333333332,"[1.8061, 1.8880]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.01,FlowGuard+Platt (Cap<=50%),B4: Tree Ensemble,5,0.9407516666666667,"[0.8470, 1.0309]",1.8972000000000002,"[1.8951, 1.8996]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.05,FlowGuard+Platt (Calibrated),B1: Oblivious,5,1.8061366666666667,"[1.7216, 1.8593]",1.7109666666666665,"[1.6470, 1.7749]",0.3125,0.68,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.05,FlowGuard+Platt (Calibrated),B2: Rescaling (1/p),5,1.8061366666666667,"[1.7216, 1.8593]",1.687066666666667,"[1.6169, 1.7802]",0.1875,0.68,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.05,FlowGuard+Platt (Calibrated),B3: Sampling-Augmented,5,1.8061366666666667,"[1.7216, 1.8593]",1.8445,"[1.8220, 1.8654]",0.8125,-0.12,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.05,FlowGuard+Platt (Calibrated),B4: Tree Ensemble,5,1.8061366666666667,"[1.7216, 1.8593]",1.7536333333333336,"[1.7489, 1.7578]",0.625,0.6,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.05,FlowGuard+Platt (Cap<=50%),B1: Oblivious,5,0.987665,"[0.8660, 1.1183]",1.7109666666666665,"[1.6470, 1.7749]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.05,FlowGuard+Platt (Cap<=50%),B2: Rescaling (1/p),5,0.987665,"[0.8660, 1.1183]",1.687066666666667,"[1.6169, 1.7802]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.05,FlowGuard+Platt (Cap<=50%),B3: Sampling-Augmented,5,0.987665,"[0.8660, 1.1183]",1.8445,"[1.8220, 1.8654]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.05,FlowGuard+Platt (Cap<=50%),B4: Tree Ensemble,5,0.987665,"[0.8660, 1.1183]",1.7536333333333336,"[1.7489, 1.7578]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.2,FlowGuard+Platt (Calibrated),B1: Oblivious,5,1.6668266666666667,"[1.5565, 1.8031]",1.3884333333333332,"[1.3472, 1.4332]",0.0625,1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.2,FlowGuard+Platt (Calibrated),B2: Rescaling (1/p),5,1.6668266666666667,"[1.5565, 1.8031]",1.5699,"[1.4939, 1.6496]",0.3125,0.36,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.2,FlowGuard+Platt (Calibrated),B3: Sampling-Augmented,5,1.6668266666666667,"[1.5565, 1.8031]",1.7821333333333331,"[1.7545, 1.8137]",0.1875,-0.52,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.2,FlowGuard+Platt (Calibrated),B4: Tree Ensemble,5,1.6668266666666667,"[1.5565, 1.8031]",1.4899666666666664,"[1.4706, 1.5074]",0.0625,1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.2,FlowGuard+Platt (Cap<=50%),B1: Oblivious,5,0.8818166666666667,"[0.7614, 1.0264]",1.3884333333333332,"[1.3472, 1.4332]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.2,FlowGuard+Platt (Cap<=50%),B2: Rescaling (1/p),5,0.8818166666666667,"[0.7614, 1.0264]",1.5699,"[1.4939, 1.6496]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.2,FlowGuard+Platt (Cap<=50%),B3: Sampling-Augmented,5,0.8818166666666667,"[0.7614, 1.0264]",1.7821333333333331,"[1.7545, 1.8137]",0.0625,-1.0,1.0,False
+ExpB_2018_to_2017_CapDisjoint,0.2,FlowGuard+Platt (Cap<=50%),B4: Tree Ensemble,5,0.8818166666666667,"[0.7614, 1.0264]",1.4899666666666664,"[1.4706, 1.5074]",0.0625,-1.0,1.0,False
