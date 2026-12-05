@@ -14,7 +14,7 @@ pip install -e .
 
 ## 2. Test Suite Verification
 
-Run the complete **84-test** suite with warnings treated as errors:
+Run the complete **186-test** suite (29 test modules) with warnings treated as errors:
 ```bash
 pytest tests -v -W error
 ```
@@ -45,9 +45,10 @@ python experiments/journal/run_journal_experiments.py
 ```
 Outputs raw and summary CSVs (including Wilcoxon signed-rank tests, Holm-Bonferroni corrections, and bootstrap confidence intervals) to `experiments/results_journal/`.
 
-## 4. Real-World Dataset Validation (Currently BLOCKED)
+## 4. Real-World Dataset & Physical PCAP Validation (DEF-01 through DEF-07)
 
-`data/raw/` is currently empty, so CIC-IDS2017 and CSE-CIC-IDS2018 experiments have **not** been executed. To run real-data validation:
-1. Download the official labeled CSVs from UNB (`https://www.unb.ca/cic/datasets/ids-2017.html` or `ids-2018.html`) into `data/raw/`.
-2. Run `RealDatasetPipeline` via `python -m flowguard.cli data prepare --input-dir data/raw --output-dir data/processed_real`.
-3. Re-run `experiments/journal/run_journal_experiments.py` pointing to `data/processed_real`.
+Real-world validation has been executed across `CSE-CIC-IDS2018` (4 capture days), `CIC-IDS2017` (8 captures), and `USTC-TFC2016` (6 physical `.pcap` captures) with outputs archived in `results/def01/` through `results/def06/` and audited in `docs/research/audits/DEF07_FINAL_INDEPENDENT_VALIDATION_AND_RELEASE_REPORT.md`. Raw CSV and PCAP files under `data/raw/` are excluded from Git.
+
+To re-run real-data ingestion or cross-dataset validation locally:
+1. Follow `docs/DATASET_ACQUISITION_INSTRUCTIONS.md` to place labeled CSVs/PCAPs under `data/raw/`.
+2. Run `python experiments/run_def02_real_pcap_validation.py`, `python experiments/run_def04_cross_dataset_validation.py`, `python experiments/run_def05_domain_shift_audit.py`, and `python experiments/run_def06_safety_override_audit.py`.

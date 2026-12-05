@@ -17,16 +17,17 @@ docs/internal/
 docs/architecture/
 docs/mathematics/
 docs/methodology/
-docs//research/*
-!docs//research/audits/
-!docs//research/DEF04_CORRECTION_REPORT.md
-!docs//research/DEF05_FORWARD_BYTE_CALIBRATION_REPORT.md
+docs/research/*
+!docs/research/audits/
+!docs/research/DEF04_CORRECTION_REPORT.md
+!docs/research/DEF05_FORWARD_BYTE_CALIBRATION_REPORT.md
 
 # Large Datasets & Processed Flows
 data/raw/*/incoming/*
 data/raw/*/flow_csv/*
 data/raw/*/pcap/*
 data/raw/*/metadata/*
+data/raw/USTC-TFC2016/
 !data/raw/*/*/.gitkeep
 data/processed/
 data/processed_*/
@@ -52,7 +53,6 @@ scratch/
 *.pkl
 *.pt
 *.pth
-*.zip
 
 # Presentations & Documents
 *.pptx
