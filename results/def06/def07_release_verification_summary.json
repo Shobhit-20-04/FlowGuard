@@ -1,0 +1,25 @@
+{
+  "milestone": "DEF-07",
+  "release_classification": "CONDITIONAL PASS",
+  "starting_commit_sha": "47c3d42ecb35372820da7511346449a25d285932",
+  "preserved_branch": "phase2-research-validation",
+  "preserved_branch_sha": "c3c86b5256f7972327d10ca93e02df6f8586654b",
+  "test_suite": {
+    "command": ".venv\\Scripts\\python -m pytest tests -q -W error",
+    "test_modules": 29,
+    "tests_passed": 186,
+    "tests_failed": 0,
+    "warnings_as_errors": true
+  },
+  "accounting_invariants_verified": {
+    "capacity_and_priority_comparison_rows": 60,
+    "cost_sensitivity_results_rows": 12,
+    "cross_dataset_per_seed_rows": 144
+  },
+  "documented_limitations": [
+    "Zero direct ATTACK predictions in ExpA (max risk_mean=0.6832 < tau_attack=0.725) and ExpB (max risk_mean=0.1203 < tau_attack=0.65) at p=0.05",
+    "Unseen-attack novelty AUROC < 0.03 on HoldOut_DoS_16-02 and HoldOut_DDoS_21-02",
+    "Paired cross-dataset statistical tests use n=3 matched seeds (exploratory)",
+    "SafetyOverrideSafe3WD not yet evaluated end-to-end on physical USTC-TFC2016 PCAPs"
+  ]
+}

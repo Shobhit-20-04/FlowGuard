@@ -3,7 +3,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Framework](https://img.shields.io/badge/Framework-SAFE--3WD-success.svg)](docs/ARCHITECTURE.md)
-[![Tests](https://img.shields.io/badge/Tests-185%20Passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-186%20Passed-brightgreen.svg)](tests/)
 [![CLI](https://img.shields.io/badge/CLI-flowguard-blue.svg)](flowguard/cli.py)
 
 **FlowGuard** is an open-source, reproducible research framework for **Sampling-Aware Network Intrusion Detection Systems (NIDS)** under packet decimation (e.g., 1-in-10 to 1-in-100 sampling rates) and burst packet loss.
@@ -19,7 +19,8 @@ Conventional ML-NIDS models suffer severe performance degradation when deployed 
 - **Conditional Hurdle + Empirical Payload Volume Reconstruction:** Models zero-payload control flows ($\pi_0$) and positive payload-per-packet distributions conditioned on `(protocol, packet_count_bin)` strictly from training data, removing the invalid 20-byte IP-header floor on L4 payload bytes (DEF-05; legacy Compound Gamma preserved via `byte_reconstruction_mode="legacy_compound_gamma"`).
 - **Geometric Random-Sum IAT Inversion & Gaussian Copula:** Recovers inter-arrival time moments via Wald's identity (exact under i.i.d. Bernoulli sampling) and preserves rank dependence via a spectral-clipped latent Gaussian copula.
 - **Input-Reconstruction Uncertainty Propagation:** Evaluates $M$ Monte Carlo flow realizations through a fixed base classifier $f_\theta$ to quantify **sampling-induced input reconstruction uncertainty** and empirical Monte Carlo prediction intervals (distinct from model epistemic uncertainty and calibrated aleatoric probability uncertainty).
-- **SAFE-3WD Cost-Sensitive Selective Heuristic:** Partitions flows into **Accept Benign**, **Immediate Attack**, and **Investigate** via a finite-grid, cost-calibrated quantile/moment interval heuristic.
+- **SAFE-3WD Cost-Sensitive Selective Heuristic:** Partitions flows into `BENIGN` (accept), `ATTACK` (block), and `INVESTIGATE` (defer) via a finite-grid, cost-calibrated quantile/moment interval heuristic (`flowguard/decision/safe_3wd.py`).
+- **DEF-06 Two-Stage Safety-Override & Explicit `OVERFLOW` (`flowguard/decision/safety_override_safe_3wd.py`):** Evaluates Stage-A safety (`BENIGN`/`ATTACK`/`INVESTIGATE`) independently of investigation capacity $B \in [0, 1]$. When Stage-A investigation demand exceeds $\lfloor B \cdot N \rfloor$, Stage B retains highest-priority flows (e.g., `safety_hierarchy`) and assigns excess flows to explicit **`OVERFLOW`** (`numeric_decision=3`, `accepted_prediction=-1`). **`OVERFLOW` is an unresolved capacity-exceeded state — NOT a successful investigation and never silently converted into `BENIGN`.**
 
 ---
 
@@ -28,18 +29,16 @@ Conventional ML-NIDS models suffer severe performance degradation when deployed 
 | Validation Dimension | Status | Details |
 |:---|:---|:---|
 | **Synthetic Benchmark Validation** | **[VERIFIED]** | 50,000 multi-modal synthetic flows (`data/processed/`): 32,500 train, 7,500 calibration, 10,000 test (`target_label`). Unified 10-seed replication in `results/publication_final/`. |
-| **Sampling Simulation Scope** | **[VERIFIED]** | `PacketSamplingSimulator` is a **feature-space approximation** on aggregated flow records. Not raw PCAP packet-sequence sampling. |
+| **Feature-Space vs. Physical PCAP Sampling** | **[VERIFIED]** | `PacketSamplingSimulator` (`flowguard/sampling/simulator.py`) is a **feature-space approximation** on aggregated flow records; physical packet-level sampling (`flowguard/sampling/pcap_sampler.py`) was validated on 6 real `USTC-TFC2016` `.pcap` captures (`results/def02/`, `results/def03/`). |
 | **CSE-CIC-IDS2018 Multi-Day (DEF-01)** | **[4-DAY VERIFIED]** | 4 real capture days (`16-02-2018`, `21-02-2018`, `28-02-2018`, `01-03-2018`) validated chronologically & cross-day (`results/def01/def01_multiday_summary.csv`). |
-| **Physical PCAP Validation (DEF-02 / DEF-03)** | **[VERIFIED]** | 6 real USTC-TFC2016 `.pcap` captures parsed with pure-Python libpcap parser and timeout-aware bidirectional flow exporter (`flowguard/sampling/pcap_sampler.py`, `results/def02/`, `results/def03/`). |
-| **Cross-Dataset Generalization (DEF-04)** | **[VERIFIED]** | Capture-disjoint `CIC-IDS2017 <-> CSE-CIC-IDS2018` evaluation with strict leakage exclusion (`results/def04/`). |
-| **Domain-Shift Calibration (DEF-05)** | **[VERIFIED]** | Beta calibration, `UnsupervisedShiftDetector`, and prevalence stress (`1%–50%`); negative finding preserved on unseen-attack isolation (`results/def05/`). |
-| **Safety-Override & Capacity Overflow (DEF-06)** | **[VERIFIED]** | Two-stage `SafetyOverrideSafe3WD` (`BENIGN`/`ATTACK`/`INVESTIGATE`/`OVERFLOW`) prevents budget-forced false negatives and tracks explicit overflow (`results/def06/`). |
-| **Automated Test Suite** | **[VERIFIED]** | **`185 passed`** under `pytest tests -q -W error` (Python 3.11.9). |
+| **Cross-Dataset Generalization (DEF-04 / DEF-05 / DEF-06)** | **[VERIFIED WITH LIMITATIONS]** | Capture-disjoint `CIC-IDS2017 <-> CSE-CIC-IDS2018` evaluation with Beta calibration, `UnsupervisedShiftDetector`, and `SafetyOverrideSafe3WD` (`results/def04/`, `results/def05/`, `results/def06/`). |
+| **DEF-07 Final Metric & Accounting Audit** | **[VERIFIED]** | Complete 4-state confusion accounting (`BENIGN`, `ATTACK`, `INVESTIGATE`, `OVERFLOW`) and cost decomposition verified across all `results/def06/` tables (`docs/research/audits/DEF07_FINAL_INDEPENDENT_VALIDATION_AND_RELEASE_REPORT.md`). |
+| **Automated Test Suite** | **[VERIFIED]** | **`186 passed`** across 29 test modules under `pytest tests -q -W error` (Python 3.11.9). |
 
 ### Known Scientific & Operational Limitations
-- **Feature-Space vs. Physical PCAP Sampling:** `PacketSamplingSimulator` is a feature-space approximation on aggregated flow records; physical packet-level sampling is implemented separately in `flowguard/sampling/pcap_sampler.py`.
-- **Unseen-Attack Isolation:** Unsupervised global and source-benign novelty detectors (`UnsupervisedShiftDetector`, `SourceOnlyNoveltyDetector`) detect dataset-level covariate shift (`2017 <-> 2018`) but do **not** reliably isolate unseen DoS/DDoS categories (`AUROC < 0.03` in Leave-One-Category-Out on `CSE-CIC-IDS2018`).
-- **Capacity Overload:** Under tight investigation budgets (e.g., `0%–25%` capacity during severe domain shift), `SafetyOverrideSafe3WD` preserves low false-negative risk on accepted traffic by routing excess uncertain flows to explicit `OVERFLOW` rather than silently accepting them as `BENIGN`.
+- **Direct Attack Blocking in Cross-Dataset Capacity Runs:** In the DEF-06 cross-dataset capacity experiments (`ExpA: 2017->2018` and `ExpB: 2018->2017` at $p=0.05$), `SafetyOverrideSafe3WD` produced **`attack_count = 0`** (`direct_attack_recall = 0.0`, `false_positive_rate = 0.0`) because target Beta-calibrated risk scores remained below `tau_attack` (`max = 0.6832 < 0.725` in `ExpA`; `max = 0.1203 < 0.65` in `ExpB`). Thus, **direct cross-dataset `ATTACK` blocking was not demonstrated** in those experiments; attack handling relied on `INVESTIGATE` deferral, and excess demand became unresolved `OVERFLOW`.
+- **Unseen-Attack Novelty Limitation:** Source-only flow-level novelty detectors (`UnsupervisedShiftDetector` and `SourceOnlyNoveltyDetector`: `global_robust_l2`, `benign_robust_l2`, `isolation_forest`) detect global dataset covariate shift (`2017 <-> 2018`) but **do not isolate unseen DoS/DDoS categories** (`AUROC < 0.03` on held-out `16-02` DoS and `21-02` DDoS in `CSE-CIC-IDS2018`) because held-out attack flows lie inside the benign feature support.
+- **What Remains Unverified:** (1) Representation/sequence-level OOD detection for unseen attacks, (2) online target-prevalence estimation under severe `25%–50%` label shift without an oracle prior, and (3) direct end-to-end physical PCAP evaluation of `SafetyOverrideSafe3WD` on `USTC-TFC2016`.
 
 ---
 
@@ -123,7 +122,7 @@ FlowGuard/
 │   ├── evaluation/        # Cost-sensitive metrics, selective metrics, calibration stats
 │   └── utils/             # Experiment manifest generation
 ├── experiments/           # Core scripts (00-06) and journal suite (experiments/journal/)
-├── tests/                 # 14 test modules (84 unit, integration, and scientific regression tests)
+├── tests/                 # 29 test modules (186 unit, integration, and scientific regression tests)
 ├── configs/               # System configuration (default_config.yaml)
 ├── docs/                  # Architecture, methodology, and reproducibility documentation
 ├── requirements.txt       # Core project dependencies

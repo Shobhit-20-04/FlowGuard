@@ -89,6 +89,80 @@ def _apply_cal(rp: RiskProfile, cal_obj: PrevalenceAwareProbabilityCalibrator) -
     )
 
 
+def _full_confusion_accounting(
+    y_true: np.ndarray,
+    numeric_decisions: np.ndarray,
+    accepted_predictions: np.ndarray,
+    cost_fn: float = 10.0,
+    cost_fp: float = 1.0,
+    cost_inv: float = 0.15,
+    cost_ov: float = 2.0,
+) -> Dict[str, Any]:
+    """Uniform 4-state confusion accounting and cost decomposition for all methods."""
+    y_t = np.asarray(y_true, dtype=np.int32).ravel()
+    n = len(y_t)
+    is_ben = numeric_decisions == 0
+    is_atk = numeric_decisions == 1
+    is_inv = numeric_decisions == 2
+    is_ov = numeric_decisions == 3
+    is_acc = accepted_predictions != -1
+
+    tp = int(np.sum((y_t == 1) & is_atk))
+    fn = int(np.sum((y_t == 1) & is_ben))
+    atk_inv = int(np.sum((y_t == 1) & is_inv))
+    atk_ov = int(np.sum((y_t == 1) & is_ov))
+    fp = int(np.sum((y_t == 0) & is_atk))
+    tn = int(np.sum((y_t == 0) & is_ben))
+    ben_inv = int(np.sum((y_t == 0) & is_inv))
+    ben_ov = int(np.sum((y_t == 0) & is_ov))
+
+    tot_atk = int(np.sum(y_t == 1))
+    tot_ben = int(np.sum(y_t == 0))
+    n_inv = int(np.sum(is_inv))
+    n_ov = int(np.sum(is_ov))
+    n_acc = int(np.sum(is_acc))
+
+    c_fn_comp = float(cost_fn * fn / max(1, n))
+    c_fp_comp = float(cost_fp * fp / max(1, n))
+    c_inv_comp = float(cost_inv * n_inv / max(1, n))
+    c_ov_comp = float(cost_ov * n_ov / max(1, n))
+    return {
+        "accepted_coverage": float(n_acc / max(1, n)),
+        "actual_investigation_rate": float(n_inv / max(1, n)),
+        "overflow_rate": float(n_ov / max(1, n)),
+        "direct_attack_recall": float(tp / tot_atk) if tot_atk > 0 else 0.0,
+        "accepted_prediction_fnr": float(fn / tot_atk) if tot_atk > 0 else 0.0,
+        "attack_fn_rate": float(fn / tot_atk) if tot_atk > 0 else 0.0,
+        "attack_investigation_rate": float(atk_inv / tot_atk) if tot_atk > 0 else 0.0,
+        "attack_overflow_rate": float(atk_ov / tot_atk) if tot_atk > 0 else 0.0,
+        "benign_overflow_rate": float(ben_ov / tot_ben) if tot_ben > 0 else 0.0,
+        "attack_capture_rate": float((tp + atk_inv) / tot_atk) if tot_atk > 0 else 0.0,
+        "unresolved_attack_rate": float((fn + atk_ov) / tot_atk) if tot_atk > 0 else 0.0,
+        "false_positive_rate": float(fp / tot_ben) if tot_ben > 0 else 0.0,
+        "selective_risk": float((fn + fp) / n_acc) if n_acc > 0 else 0.0,
+        "cost_fn_component": c_fn_comp,
+        "cost_fp_component": c_fp_comp,
+        "cost_inv_component": c_inv_comp,
+        "cost_ov_component": c_ov_comp,
+        "operational_cost": c_fn_comp + c_fp_comp + c_inv_comp + c_ov_comp,
+        "total_samples": n,
+        "total_attacks": tot_atk,
+        "total_benign": tot_ben,
+        "tp_attack_to_attack": tp,
+        "fn_attack_to_benign": fn,
+        "attack_to_investigate": atk_inv,
+        "attack_to_overflow": atk_ov,
+        "fp_benign_to_attack": fp,
+        "tn_benign_to_benign": tn,
+        "benign_to_investigate": ben_inv,
+        "benign_to_overflow": ben_ov,
+        "benign_count": int(np.sum(is_ben)),
+        "attack_count": int(np.sum(is_atk)),
+        "investigate_count": n_inv,
+        "overflow_count": n_ov,
+    }
+
+
 def _degrade(sim: PacketSamplingSimulator, X: pd.DataFrame, rate: float, mechanism: str = "random") -> pd.DataFrame:
     if mechanism in ("bernoulli", "random"):
         return sim.degrade(X, mechanism="random", sampling_rate=rate, drop_unobserved=False)
@@ -172,7 +246,7 @@ def _compute_paired_stats(df_seed: pd.DataFrame) -> pd.DataFrame:
             gb = grp[grp["method"] == m_b].sort_values("seed")
             if len(ga) != len(gb) or len(ga) < 2:
                 continue
-            for metric in ["operational_cost", "selective_risk", "attack_fn_rate"]:
+            for metric in ["operational_cost", "selective_risk", "attack_fn_rate", "unresolved_attack_rate"]:
                 va = ga[metric].to_numpy(dtype=np.float64)
                 vb = gb[metric].to_numpy(dtype=np.float64)
                 diff = va - vb
@@ -335,37 +409,18 @@ def main() -> None:
                 max_investigation_rate=0.25, cost_fn=c_fn, cost_fp=c_fp, cost_inv=c_inv, grid_steps=8
             ).fit(pipe["rp_cal_beta"], pipe["y_cal"], pipe["s_cal"])
             d5_res = d5_cal.create_engine().decide(rp_te_beta, shift_scores=s_te)
-            d5_inv = d5_res.numeric_decisions == 2
-            d5_ben = d5_res.numeric_decisions == 0
-            d5_atk = d5_res.numeric_decisions == 1
-            d5_fn = int(np.sum((y_te == 1) & d5_ben))
-            d5_fp = int(np.sum((y_te == 0) & d5_atk))
-            n_te = len(y_te)
-            d5_acc = int(np.sum(d5_res.accepted_predictions != -1))
-            cost_rows.append(
-                {
-                    "experiment": exp_name,
-                    "cost_regime": reg_name,
-                    "method": "DEF05_DomainShiftAware_Cap25",
-                    "requested_investigation_rate": float(np.mean(d5_inv)),
-                    "available_capacity": 0.25,
-                    "actual_investigation_rate": float(np.mean(d5_inv)),
-                    "overflow_rate": 0.0,
-                    "attack_fn_rate": float(d5_fn / max(1, int(np.sum(y_te == 1)))),
-                    "false_positive_rate": float(d5_fp / max(1, int(np.sum(y_te == 0)))),
-                    "accepted_coverage": float(d5_acc / n_te),
-                    "selective_risk": float((d5_fn + d5_fp) / max(1, d5_acc)),
-                    "operational_cost": float((c_fn * d5_fn + c_fp * d5_fp + c_inv * int(np.sum(d5_inv))) / n_te),
-                    "high_risk_attack_retention": float(
-                        np.sum((y_te == 1) & d5_inv) / max(1, int(np.sum((y_te == 1) & d5_inv)))
-                    ),
-                    "constraint_satisfied": bool(np.mean(d5_inv) <= 0.25 + 1e-9),
-                    "benign_count": int(np.sum(d5_ben)),
-                    "attack_count": int(np.sum(d5_atk)),
-                    "investigate_count": int(np.sum(d5_inv)),
-                    "overflow_count": 0,
-                }
+            d5_acc_dict = _full_confusion_accounting(
+                y_te, d5_res.numeric_decisions, d5_res.accepted_predictions,
+                cost_fn=c_fn, cost_fp=c_fp, cost_inv=c_inv, cost_ov=c_ov,
             )
+            d5_acc_dict["experiment"] = exp_name
+            d5_acc_dict["cost_regime"] = reg_name
+            d5_acc_dict["method"] = "DEF05_DomainShiftAware_Cap25"
+            d5_acc_dict["requested_investigation_rate"] = d5_acc_dict["actual_investigation_rate"]
+            d5_acc_dict["available_capacity"] = 0.25
+            d5_acc_dict["demand_attack_investigation_retention"] = 1.0
+            d5_acc_dict["constraint_satisfied"] = bool(d5_acc_dict["actual_investigation_rate"] <= 0.25 + 1e-9)
+            cost_rows.append(d5_acc_dict)
 
     pd.DataFrame(cap_rows).to_csv(OUT_DIR / "capacity_scenarios" / "capacity_and_priority_comparison.csv", index=False)
     pd.DataFrame(cost_rows).to_csv(OUT_DIR / "cost_sensitivity" / "cost_sensitivity_results.csv", index=False)
@@ -475,87 +530,49 @@ def main() -> None:
                     ("B4: Tree Ensemble", b4.predict_with_uncertainty(X_te_deg)[0]),
                 ]:
                     preds_b = (probs_b >= 0.5).astype(np.int32)
-                    fn = int(np.sum((y_te == 1) & (preds_b == 0)))
-                    fp = int(np.sum((y_te == 0) & (preds_b == 1)))
-                    n_te = len(y_te)
-                    seed_rows.append(
-                        {
-                            "experiment": exp_name,
-                            "seed": seed,
-                            "sampling_rate": rate,
-                            "method": b_name,
-                            "accepted_coverage": 1.0,
-                            "actual_investigation_rate": 0.0,
-                            "overflow_rate": 0.0,
-                            "attack_fn_rate": float(fn / max(1, int(np.sum(y_te == 1)))),
-                            "false_positive_rate": float(fp / max(1, int(np.sum(y_te == 0)))),
-                            "selective_risk": float((fn + fp) / n_te),
-                            "operational_cost": float((10.0 * fn + 1.0 * fp) / n_te),
-                            "ece_15": compute_expected_calibration_error(y_te, probs_b, n_bins=15),
-                            "brier_score": compute_brier_score(y_te, probs_b),
-                            "constraint_satisfied": True,
-                        }
-                    )
+                    acc_b = _full_confusion_accounting(y_te, preds_b, preds_b)
+                    acc_b.update({
+                        "experiment": exp_name,
+                        "seed": seed,
+                        "sampling_rate": rate,
+                        "method": b_name,
+                        "ece_15": compute_expected_calibration_error(y_te, probs_b, n_bins=15),
+                        "brier_score": compute_brier_score(y_te, probs_b),
+                        "constraint_satisfied": True,
+                    })
+                    seed_rows.append(acc_b)
 
                 for m_name, rp_use in [("Original_SAFE3WD", rp_te_raw), ("Original_FlowGuard", rp_te_platt)]:
                     rp_cal_use = pipe["rp_cal_raw"] if m_name == "Original_SAFE3WD" else pipe["rp_cal_platt"]
                     cal_s3 = CostSensitiveThresholdCalibrator(10.0, 1.0, 0.15, 0.40, grid_steps=10).fit(rp_cal_use, pipe["y_cal"])
                     res_s3 = cal_s3.create_calibrated_engine().decide(rp_use)
-                    is_ben = res_s3.numeric_decisions == 0
-                    is_atk = res_s3.numeric_decisions == 1
-                    is_inv = res_s3.numeric_decisions == 2
-                    fn = int(np.sum((y_te == 1) & is_ben))
-                    fp = int(np.sum((y_te == 0) & is_atk))
-                    n_acc = int(np.sum(res_s3.accepted_predictions != -1))
-                    n_te = len(y_te)
-                    seed_rows.append(
-                        {
-                            "experiment": exp_name,
-                            "seed": seed,
-                            "sampling_rate": rate,
-                            "method": m_name,
-                            "accepted_coverage": float(n_acc / n_te),
-                            "actual_investigation_rate": float(np.mean(is_inv)),
-                            "overflow_rate": 0.0,
-                            "attack_fn_rate": float(fn / max(1, int(np.sum(y_te == 1)))),
-                            "false_positive_rate": float(fp / max(1, int(np.sum(y_te == 0)))),
-                            "selective_risk": float((fn + fp) / max(1, n_acc)),
-                            "operational_cost": float((10.0 * fn + 1.0 * fp + 0.15 * int(np.sum(is_inv))) / n_te),
-                            "ece_15": compute_expected_calibration_error(y_te, rp_use.risk_mean, n_bins=15),
-                            "brier_score": compute_brier_score(y_te, rp_use.risk_mean),
-                            "constraint_satisfied": True,
-                        }
-                    )
+                    acc_s3 = _full_confusion_accounting(y_te, res_s3.numeric_decisions, res_s3.accepted_predictions)
+                    acc_s3.update({
+                        "experiment": exp_name,
+                        "seed": seed,
+                        "sampling_rate": rate,
+                        "method": m_name,
+                        "ece_15": compute_expected_calibration_error(y_te, rp_use.risk_mean, n_bins=15),
+                        "brier_score": compute_brier_score(y_te, rp_use.risk_mean),
+                        "constraint_satisfied": True,
+                    })
+                    seed_rows.append(acc_s3)
 
                 d5_cal = DomainShiftAwareCalibrator(max_investigation_rate=0.25, grid_steps=8).fit(
                     pipe["rp_cal_beta"], pipe["y_cal"], pipe["s_cal"]
                 )
                 d5_res = d5_cal.create_engine().decide(rp_te_beta, shift_scores=s_te)
-                d5_ben = d5_res.numeric_decisions == 0
-                d5_atk = d5_res.numeric_decisions == 1
-                d5_inv = d5_res.numeric_decisions == 2
-                fn = int(np.sum((y_te == 1) & d5_ben))
-                fp = int(np.sum((y_te == 0) & d5_atk))
-                n_acc = int(np.sum(d5_res.accepted_predictions != -1))
-                n_te = len(y_te)
-                seed_rows.append(
-                    {
-                        "experiment": exp_name,
-                        "seed": seed,
-                        "sampling_rate": rate,
-                        "method": "DEF05_DomainShiftAware_Cap25",
-                        "accepted_coverage": float(n_acc / n_te),
-                        "actual_investigation_rate": float(np.mean(d5_inv)),
-                        "overflow_rate": 0.0,
-                        "attack_fn_rate": float(fn / max(1, int(np.sum(y_te == 1)))),
-                        "false_positive_rate": float(fp / max(1, int(np.sum(y_te == 0)))),
-                        "selective_risk": float((fn + fp) / max(1, n_acc)),
-                        "operational_cost": float((10.0 * fn + 1.0 * fp + 0.15 * int(np.sum(d5_inv))) / n_te),
-                        "ece_15": compute_expected_calibration_error(y_te, rp_te_beta.risk_mean, n_bins=15),
-                        "brier_score": compute_brier_score(y_te, rp_te_beta.risk_mean),
-                        "constraint_satisfied": bool(np.mean(d5_inv) <= 0.25 + 1e-9),
-                    }
-                )
+                acc_d5 = _full_confusion_accounting(y_te, d5_res.numeric_decisions, d5_res.accepted_predictions)
+                acc_d5.update({
+                    "experiment": exp_name,
+                    "seed": seed,
+                    "sampling_rate": rate,
+                    "method": "DEF05_DomainShiftAware_Cap25",
+                    "ece_15": compute_expected_calibration_error(y_te, rp_te_beta.risk_mean, n_bins=15),
+                    "brier_score": compute_brier_score(y_te, rp_te_beta.risk_mean),
+                    "constraint_satisfied": bool(acc_d5["actual_investigation_rate"] <= 0.25 + 1e-9),
+                })
+                seed_rows.append(acc_d5)
 
                 d6_cal = SafetyOverrideCalibrator(capacity_budget=0.25, grid_steps=5, random_state=seed).fit(
                     pipe["rp_cal_beta"], pipe["y_cal"], pipe["s_cal"]
@@ -563,24 +580,15 @@ def main() -> None:
                 d6_eng = d6_cal.create_engine()
                 d6_res = d6_eng.decide(rp_te_beta, shift_scores=s_te)
                 d6_ev = d6_eng.evaluate_decisions(d6_res, y_te)
-                seed_rows.append(
-                    {
-                        "experiment": exp_name,
-                        "seed": seed,
-                        "sampling_rate": rate,
-                        "method": "DEF06_SafetyOverride_Cap25",
-                        "accepted_coverage": d6_ev["accepted_coverage"],
-                        "actual_investigation_rate": d6_ev["actual_investigation_rate"],
-                        "overflow_rate": d6_ev["overflow_rate"],
-                        "attack_fn_rate": d6_ev["attack_fn_rate"],
-                        "false_positive_rate": d6_ev["false_positive_rate"],
-                        "selective_risk": d6_ev["selective_risk"],
-                        "operational_cost": d6_ev["operational_cost"],
-                        "ece_15": compute_expected_calibration_error(y_te, rp_te_beta.risk_mean, n_bins=15),
-                        "brier_score": compute_brier_score(y_te, rp_te_beta.risk_mean),
-                        "constraint_satisfied": d6_ev["constraint_satisfied"],
-                    }
-                )
+                d6_ev.update({
+                    "experiment": exp_name,
+                    "seed": seed,
+                    "sampling_rate": rate,
+                    "method": "DEF06_SafetyOverride_Cap25",
+                    "ece_15": compute_expected_calibration_error(y_te, rp_te_beta.risk_mean, n_bins=15),
+                    "brier_score": compute_brier_score(y_te, rp_te_beta.risk_mean),
+                })
+                seed_rows.append(d6_ev)
 
     df_seed = pd.DataFrame(seed_rows)
     df_seed.to_csv(OUT_DIR / "cross_dataset" / "def06_cross_dataset_per_seed.csv", index=False)

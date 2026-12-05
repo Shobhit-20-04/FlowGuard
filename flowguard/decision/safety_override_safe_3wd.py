@@ -385,7 +385,7 @@ class SafetyOverrideSafe3WD:
         cost_inv: float = 0.15,
         cost_ov: float = 2.0,
     ) -> Dict[str, Any]:
-        """Evaluates Stage A/B selective decisions and operational costs against true labels."""
+        """Evaluates Stage A/B selective decisions, full 4-state confusion accounting, and cost components."""
         y_t = np.asarray(y_true, dtype=np.int32).ravel()
         n = len(y_t)
         if n != len(result.numeric_decisions):
@@ -396,13 +396,35 @@ class SafetyOverrideSafe3WD:
                 "available_capacity": result.available_capacity,
                 "actual_investigation_rate": 0.0,
                 "overflow_rate": 0.0,
+                "direct_attack_recall": 0.0,
+                "accepted_prediction_fnr": 0.0,
                 "attack_fn_rate": 0.0,
+                "attack_investigation_rate": 0.0,
+                "attack_overflow_rate": 0.0,
+                "benign_overflow_rate": 0.0,
+                "attack_capture_rate": 0.0,
+                "unresolved_attack_rate": 0.0,
                 "false_positive_rate": 0.0,
                 "accepted_coverage": 0.0,
                 "selective_risk": 0.0,
+                "cost_fn_component": 0.0,
+                "cost_fp_component": 0.0,
+                "cost_inv_component": 0.0,
+                "cost_ov_component": 0.0,
                 "operational_cost": 0.0,
-                "high_risk_attack_retention": 1.0,
+                "demand_attack_investigation_retention": 1.0,
                 "constraint_satisfied": True,
+                "total_samples": 0,
+                "total_attacks": 0,
+                "total_benign": 0,
+                "tp_attack_to_attack": 0,
+                "fn_attack_to_benign": 0,
+                "attack_to_investigate": 0,
+                "attack_to_overflow": 0,
+                "fp_benign_to_attack": 0,
+                "tn_benign_to_benign": 0,
+                "benign_to_investigate": 0,
+                "benign_to_overflow": 0,
                 "benign_count": 0,
                 "attack_count": 0,
                 "investigate_count": 0,
@@ -415,39 +437,78 @@ class SafetyOverrideSafe3WD:
         is_ov = result.numeric_decisions == 3
         is_accepted = result.accepted_predictions != -1
 
-        fn = int(np.sum((y_t == 1) & is_benign))
-        fp = int(np.sum((y_t == 0) & is_attack))
         tp = int(np.sum((y_t == 1) & is_attack))
+        fn = int(np.sum((y_t == 1) & is_benign))
+        atk_inv = int(np.sum((y_t == 1) & is_inv))
+        atk_ov = int(np.sum((y_t == 1) & is_ov))
+
+        fp = int(np.sum((y_t == 0) & is_attack))
         tn = int(np.sum((y_t == 0) & is_benign))
+        ben_inv = int(np.sum((y_t == 0) & is_inv))
+        ben_ov = int(np.sum((y_t == 0) & is_ov))
+
         n_inv = int(np.sum(is_inv))
         n_ov = int(np.sum(is_ov))
         n_acc = int(np.sum(is_accepted))
 
         total_attacks = int(np.sum(y_t == 1))
         total_benign = int(np.sum(y_t == 0))
-        attack_fn_rate = float(fn / total_attacks) if total_attacks > 0 else 0.0
+
+        direct_attack_recall = float(tp / total_attacks) if total_attacks > 0 else 0.0
+        accepted_prediction_fnr = float(fn / total_attacks) if total_attacks > 0 else 0.0
+        attack_investigation_rate = float(atk_inv / total_attacks) if total_attacks > 0 else 0.0
+        attack_overflow_rate = float(atk_ov / total_attacks) if total_attacks > 0 else 0.0
+        benign_overflow_rate = float(ben_ov / total_benign) if total_benign > 0 else 0.0
+        attack_capture_rate = float((tp + atk_inv) / total_attacks) if total_attacks > 0 else 0.0
+        unresolved_attack_rate = float((fn + atk_ov) / total_attacks) if total_attacks > 0 else 0.0
         fpr = float(fp / total_benign) if total_benign > 0 else 0.0
         accepted_coverage = float(n_acc / n)
         selective_risk = float((fn + fp) / n_acc) if n_acc > 0 else 0.0
-        op_cost = float((cost_fn * fn + cost_fp * fp + cost_inv * n_inv + cost_ov * n_ov) / n)
 
-        # High-risk true attacks in Stage A demand retained in INVESTIGATE (or already blocked as ATTACK)
+        c_fn_comp = float(cost_fn * fn / n)
+        c_fp_comp = float(cost_fp * fp / n)
+        c_inv_comp = float(cost_inv * n_inv / n)
+        c_ov_comp = float(cost_ov * n_ov / n)
+        op_cost = c_fn_comp + c_fp_comp + c_inv_comp + c_ov_comp
+
+        # True attacks in Stage-A INVESTIGATE demand that were retained in Stage-B INVESTIGATE
         atk_in_demand = int(np.sum((y_t == 1) & (result.stage_a_numeric == 2)))
-        atk_retained_inv = int(np.sum((y_t == 1) & is_inv))
-        atk_retention = float(atk_retained_inv / atk_in_demand) if atk_in_demand > 0 else 1.0
+        demand_atk_inv_retention = float(atk_inv / atk_in_demand) if atk_in_demand > 0 else 1.0
 
         return {
             "requested_investigation_rate": float(result.requested_investigation_rate),
             "available_capacity": float(result.available_capacity),
             "actual_investigation_rate": float(result.actual_investigation_rate),
             "overflow_rate": float(result.overflow_rate),
-            "attack_fn_rate": attack_fn_rate,
+            "direct_attack_recall": direct_attack_recall,
+            "accepted_prediction_fnr": accepted_prediction_fnr,
+            "attack_fn_rate": accepted_prediction_fnr,
+            "attack_investigation_rate": attack_investigation_rate,
+            "attack_overflow_rate": attack_overflow_rate,
+            "benign_overflow_rate": benign_overflow_rate,
+            "attack_capture_rate": attack_capture_rate,
+            "unresolved_attack_rate": unresolved_attack_rate,
             "false_positive_rate": fpr,
             "accepted_coverage": accepted_coverage,
             "selective_risk": selective_risk,
+            "cost_fn_component": c_fn_comp,
+            "cost_fp_component": c_fp_comp,
+            "cost_inv_component": c_inv_comp,
+            "cost_ov_component": c_ov_comp,
             "operational_cost": op_cost,
-            "high_risk_attack_retention": atk_retention,
+            "demand_attack_investigation_retention": demand_atk_inv_retention,
             "constraint_satisfied": bool(result.constraint_satisfied),
+            "total_samples": n,
+            "total_attacks": total_attacks,
+            "total_benign": total_benign,
+            "tp_attack_to_attack": tp,
+            "fn_attack_to_benign": fn,
+            "attack_to_investigate": atk_inv,
+            "attack_to_overflow": atk_ov,
+            "fp_benign_to_attack": fp,
+            "tn_benign_to_benign": tn,
+            "benign_to_investigate": ben_inv,
+            "benign_to_overflow": ben_ov,
             "benign_count": int(np.sum(is_benign)),
             "attack_count": int(np.sum(is_attack)),
             "investigate_count": n_inv,

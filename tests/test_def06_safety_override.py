@@ -180,3 +180,51 @@ def test_no_target_label_leakage_in_detectors():
     nov = SourceOnlyNoveltyDetector(method="isolation_forest", random_state=7).fit(X_src)
     nov_scores = nov.score_flows(X_tgt)
     assert len(nov_scores) == 50
+
+
+def test_confusion_accounting_and_cost_component_invariants():
+    # 6 flows: 3 attacks (indices 1,3,5) and 3 benign (indices 0,2,4)
+    # idx 0: 0.02 (ben -> BENIGN)
+    # idx 1: 0.98 (atk -> ATTACK)
+    # idx 2: 0.30 (ben -> demand -> OVERFLOW at cap=0.25 -> 1 slot)
+    # idx 3: 0.78 (atk -> demand -> INVESTIGATE, highest priority)
+    # idx 4: 0.03 (ben -> BENIGN)
+    # idx 5: 0.45 (atk -> demand -> OVERFLOW)
+    rp = _make_rp([0.02, 0.98, 0.30, 0.78, 0.03, 0.45], [0.001, 0.001, 0.01, 0.01, 0.001, 0.01])
+    y_true = np.array([0, 1, 0, 1, 0, 1], dtype=np.int32)
+    eng = SafetyOverrideSafe3WD(capacity_budget=0.25, priority_strategy="safety_hierarchy")
+    res = eng.decide(rp)
+    ev = eng.evaluate_decisions(res, y_true, cost_fn=10.0, cost_fp=1.0, cost_inv=0.15, cost_ov=2.0)
+
+    assert ev["total_samples"] == 6
+    assert ev["total_attacks"] == 3
+    assert ev["total_benign"] == 3
+    assert (
+        ev["tp_attack_to_attack"]
+        + ev["fn_attack_to_benign"]
+        + ev["attack_to_investigate"]
+        + ev["attack_to_overflow"]
+        == ev["total_attacks"]
+    )
+    assert (
+        ev["fp_benign_to_attack"]
+        + ev["tn_benign_to_benign"]
+        + ev["benign_to_investigate"]
+        + ev["benign_to_overflow"]
+        == ev["total_benign"]
+    )
+    assert ev["tp_attack_to_attack"] == 1
+    assert ev["attack_to_investigate"] == 1
+    assert ev["attack_to_overflow"] == 1
+    assert ev["fn_attack_to_benign"] == 0
+    assert ev["attack_capture_rate"] == pytest.approx(2.0 / 3.0)
+    assert ev["unresolved_attack_rate"] == pytest.approx(1.0 / 3.0)
+    assert ev["attack_capture_rate"] + ev["unresolved_attack_rate"] == pytest.approx(1.0)
+    assert (
+        ev["cost_fn_component"]
+        + ev["cost_fp_component"]
+        + ev["cost_inv_component"]
+        + ev["cost_ov_component"]
+        == pytest.approx(ev["operational_cost"])
+    )
+
