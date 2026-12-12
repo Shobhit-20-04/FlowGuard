@@ -105,6 +105,8 @@ python -m flowguard.cli benchmark
 - [System Architecture](docs/ARCHITECTURE.md): Pipeline diagram and module taxonomy.
 - [Mathematical Methodology](docs/METHODOLOGY.md): Closed-form derivations, uncertainty definitions, and SAFE-3WD cost model.
 - [Reproducibility Guide](docs/REPRODUCIBILITY.md): Step-by-step commands for synthetic benchmarks, journal scripts, and real-data ingestion.
+- [DEF-06 Safety-Override & Audit Report](docs/research/audits/DEF06_SAFETY_OVERRIDE_AND_AUDIT_REPORT.md): Two-stage safety override, capacity scenarios, cost sensitivity, and novelty audit.
+- [DEF-07 Final Release Validation Report](docs/research/audits/DEF07_FINAL_INDEPENDENT_VALIDATION_AND_RELEASE_REPORT.md): Final independent metric audit, 4-state confusion accounting, and `CONDITIONAL PASS` release freeze.
 
 ---
 
@@ -115,13 +117,14 @@ FlowGuard/
 ├── flowguard/             # Core Python package
 │   ├── cli.py             # Unified argparse CLI (data, train, calibrate, evaluate, reproduce, benchmark, ablation, report)
 │   ├── data/              # Feature schema, preprocessor, leakage auditor, synthetic generator, real dataset adapters
-│   ├── sampling/          # Feature-space sampling & Gilbert-Elliott burst loss simulator + rate validation
-│   ├── uncertainty/       # SDUM Bayesian inversion, Gaussian copula, and Monte Carlo risk propagator
-│   ├── decision/          # SAFE-3WD 3-way decision engine & cost-sensitive threshold calibrator
+│   ├── sampling/          # Feature-space sampling simulator, analytical math, and physical libpcap parser/exporter (`pcap_sampler.py`)
+│   ├── uncertainty/       # SDUM Bayesian inversion, Gaussian copula, Monte Carlo propagator, and shift/novelty detectors (`shift_detector.py`)
+│   ├── decision/          # SAFE-3WD, Beta/Platt calibrator, DomainShiftAwareSafe3WD (DEF-05), and SafetyOverrideSafe3WD (DEF-06/07)
 │   ├── models/            # Base classifiers (LightGBM, XGBoost, RF), lifecycle bundles, diagnostics, baselines (B1-B4, MICE)
-│   ├── evaluation/        # Cost-sensitive metrics, selective metrics, calibration stats
+│   ├── evaluation/        # Cost-sensitive metrics, selective metrics, calibration stats (ECE, Adaptive ECE, slope/intercept)
 │   └── utils/             # Experiment manifest generation
-├── experiments/           # Core scripts (00-06) and journal suite (experiments/journal/)
+├── experiments/           # Core scripts (00-06), DEF-02..DEF-06 validation runners, and journal suite (experiments/journal/)
+├── results/               # Verified experiment outputs (`def01/`–`def06/`, `publication_final/`)
 ├── tests/                 # 29 test modules (186 unit, integration, and scientific regression tests)
 ├── configs/               # System configuration (default_config.yaml)
 ├── docs/                  # Architecture, methodology, and reproducibility documentation
